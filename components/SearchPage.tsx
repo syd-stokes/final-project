@@ -22,10 +22,16 @@
  * Internal routes:
  *   - /                     >> homepage. Linked via the "Back to home"
  *                              button at the top of this page.
- *   - /pokemon?name={name}  >> app/pokemon/page.tsx renders the DetailPage component.
- *                              The "Read more about this Pokemon" button in the info panel links
- *                              the DetailPage so users get the full Pokedex treatment
- *                              (artwork, stats, abilities, size) for the selected Pokemon.
+ *   - /pokemon?name={name}  >> app/pokemon/page.tsx renders the DetailPage
+ *                              component. Two link sources on this page:
+ *                              1. The "Read more about this Pokemon" button
+ *                                 in the base card's info panel (below the
+ *                                 short bio).
+ *                              2. Every row in the expanded variant panel
+ *                                 — so clicking "Pikachu Rock Star" navigates
+ *                                 to /pokemon?name=pikachu-rock-star, giving
+ *                                 the full Pokedex treatment for the variant
+ *                                 itself (not just the base species).
  *
  * Dependencies: react, styled-components, next/font (Press Start 2P),
  *               next/link (client-side navigation to the DetailPage)
@@ -138,7 +144,7 @@ function formatName(name: string): string {
 /**
  * Internal link to the DetailPage route (app/pokemon/page.tsx), which reads
  * the `name` query parameter, fetches the full Pokemon via getPokemonSSR,
- * and renders Sydney's DetailPage component.
+ * and renders the DetailPage component.
  */
 function detailUrl(name: string): string {
     return `/pokemon?name=${encodeURIComponent(name)}`;
@@ -179,7 +185,6 @@ async function fetchSpeciesInfo(id: number): Promise<SpeciesInfo> {
 
 /**
  * Group base species and their variants.
- * (See the previous version's comment block for the full rationale.)
  */
 function buildGroups(pokemon: PokemonRow[]): PokemonGroup[] {
     const bases = pokemon.filter((p) => p.id < VARIANT_ID_THRESHOLD);
@@ -571,6 +576,15 @@ const VariantPanelHeader = styled.p`
     text-transform: uppercase;
 `;
 
+// Tiny helper line below the panel header so users know rows are links.
+const VariantPanelHint = styled.p`
+    margin: 0 0 8px;
+    font-size: 10px;
+    color: #888888;
+    text-align: center;
+    font-style: italic;
+`;
+
 const VariantList = styled.ul`
     list-style: none;
     margin: 0;
@@ -582,7 +596,13 @@ const VariantList = styled.ul`
     overflow-y: auto;
 `;
 
+// Semantic list-item wrapper
 const VariantItem = styled.li`
+    list-style: none;
+`;
+
+// The clickable variant row
+const VariantLink = styled(Link)`
     display: grid;
     grid-template-columns: 32px 1fr auto;
     align-items: center;
@@ -591,6 +611,19 @@ const VariantItem = styled.li`
     background: #fafafa;
     border: 1px solid #e8e8e8;
     border-radius: 4px;
+    color: inherit;
+    text-decoration: none;
+    transition: background 0.15s ease, border-color 0.15s ease;
+
+    &:hover {
+        background: #ffffff;
+        border-color: ${BRICK_RED};
+    }
+
+    &:focus-visible {
+        outline: 2px solid ${BRICK_RED};
+        outline-offset: 1px;
+    }
 `;
 
 const VariantSprite = styled.img`
@@ -795,7 +828,7 @@ export default function SearchPage() {
 
     const visibleGroups = filteredGroups.slice(0, visibleCount);
 
-    // Toggle the variant panel (no network)
+    // Toggle the variant panel
     function toggleExpanded(id: number) {
         setExpandedIds((prev) => {
             const next = new Set(prev);
@@ -1034,22 +1067,28 @@ export default function SearchPage() {
                                                 </InfoPanel>
                                             )}
 
-                                            {/* Variant panel (unchanged) */}
+                                            {/* Variant panel */}
                                             {hasVariants && isVariantOpen && (
                                                 <VariantPanel id={`variants-${group.base.id}`}>
                                                     <VariantPanelHeader>
                                                         Variant {formatName(group.base.name)}
                                                     </VariantPanelHeader>
+                                                    <VariantPanelHint>
+                                                        Click a variant to see its detail page
+                                                    </VariantPanelHint>
                                                     <VariantList>
                                                         {group.variants.map((v) => (
+                                                            // Each variant row links to its own DetailPage
                                                             <VariantItem key={v.id}>
-                                                                <VariantSprite
-                                                                    src={spriteUrl(v.id)}
-                                                                    alt={`${v.name} sprite`}
-                                                                    loading="lazy"
-                                                                />
-                                                                <VariantName>{formatName(v.name)}</VariantName>
-                                                                <VariantId>#{String(v.id).padStart(4, "0")}</VariantId>
+                                                                <VariantLink href={detailUrl(v.name)}>
+                                                                    <VariantSprite
+                                                                        src={spriteUrl(v.id)}
+                                                                        alt={`${v.name} sprite`}
+                                                                        loading="lazy"
+                                                                    />
+                                                                    <VariantName>{formatName(v.name)}</VariantName>
+                                                                    <VariantId>#{String(v.id).padStart(4, "0")}</VariantId>
+                                                                </VariantLink>
                                                             </VariantItem>
                                                         ))}
                                                     </VariantList>

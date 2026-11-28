@@ -17,28 +17,37 @@
  *              "Read more" link to the matching Pokemon Wiki (Fandom) page.
  *
  * External APIs:
- *   - https://pokeapi.co/api/v2        (Pokemon list, types, species detail)
- *   - https://pokemon.fandom.com/wiki  (external "read more" link only)
+ *   - https://pokeapi.co/api/v2  (Pokemon list, types, species detail)
  *
- * Dependencies: react, styled-components, next/font (Press Start 2P)
+ * Internal routes:
+ *   - /                     >> homepage. Linked via the "Back to home"
+ *                              button at the top of this page.
+ *   - /pokemon?name={name}  >> app/pokemon/page.tsx renders the DetailPage component.
+ *                              The "Read more about this Pokemon" button in the info panel links
+ *                              the DetailPage so users get the full Pokedex treatment
+ *                              (artwork, stats, abilities, size) for the selected Pokemon.
+ *
+ * Dependencies: react, styled-components, next/font (Press Start 2P),
+ *               next/link (client-side navigation to the DetailPage)
  *
  * Styling/Design Inspiration:
- *   Matches components/DetailPage.tsx. Palette:
+ *   Color Palette:
  *   https://coolors.co/2d728f-d2e8ee-f5ee9e-f49e4c-ab3428
  *
  * Why "use client":
  *   Uses useState / useEffect / useMemo and browser fetch().
  *
- * Why PokeAPI species instead of Fandom's MediaWiki API for the info panel:
- *   pokemon.fandom.com has the TextExtracts extension disabled, so there is
- *   no clean "intro paragraph" endpoint. Its parse endpoint returns infobox
- *   HTML that would need fragile per-Pokemon stripping. PokeAPI's
- *   /pokemon-species/{id} returns the same canonical data as clean JSON.
- *   The wiki link lets users jump to the full article when they want more.
+ * Why the "info" panel of a card uses PokeAPI species data:
+ *   The card's short bio (description, genus, habitat, capture rate,
+ *   generation, legendary/mythical flag) is shown inline so users can scan
+ *   several Pokemon quickly without leaving the search page. Clicking
+ *   "Read more about this Pokemon" then navigates to the full DetailPage
+ *   where artwork, base stats, abilities, and size are laid out properly.
  * ============================================================================
  */
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";              // client-side nav to /pokemon?name=...
 import styled from "styled-components";
 import { Press_Start_2P } from "next/font/google";
 
@@ -127,17 +136,12 @@ function formatName(name: string): string {
 }
 
 /**
- * Link to the matching Pokemon Wiki article. Fandom auto-capitalizes the
- * first letter and follows redirects, so "pikachu" -> /wiki/Pikachu and
- * "mr-mime" -> /wiki/Mr-mime (redirects to "Mr. Mime"). Good enough for a
- * "read more" jump; structured info on the card comes from PokeAPI.
+ * Internal link to the DetailPage route (app/pokemon/page.tsx), which reads
+ * the `name` query parameter, fetches the full Pokemon via getPokemonSSR,
+ * and renders Sydney's DetailPage component.
  */
-function wikiUrl(name: string): string {
-    const title = name
-        .split("-")
-        .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-        .join("-");
-    return `https://pokemon.fandom.com/wiki/${encodeURIComponent(title)}`;
+function detailUrl(name: string): string {
+    return `/pokemon?name=${encodeURIComponent(name)}`;
 }
 
 /** Fetch + clean the species data we show in the info panel. */
@@ -154,7 +158,7 @@ async function fetchSpeciesInfo(id: number): Promise<SpeciesInfo> {
         json.flavor_text_entries?.find((f) => f.language.name === "en")
             ?.flavor_text ?? "";
 
-    // PokeAPI flavor text contains form feeds and newlines mid-sentence.
+    // PokeAPI flavor text contains form feeds and newlines mid-sentence
     const cleanedFlavor = englishFlavor
         .replace(/[\n\f\r]+/g, " ")
         .replace(/\s+/g, " ")
@@ -242,7 +246,27 @@ const StyledContent = styled.div`
     font-family: system-ui, "Segoe UI", sans-serif;
 `;
 
-// Header container: full width so its children can stretch to the edges.
+// "Back to home" Homepage button
+const BackHomeLink = styled(Link)`
+    display: inline-block;
+    margin-bottom: 12px;
+    padding: 6px 12px;
+    font-family: ${PIXEL};
+    font-size: 9px;
+    color: ${BRICK_RED};
+    background: #ffffff;
+    border: 2px solid ${BRICK_RED};
+    border-radius: 6px;
+    text-decoration: none;
+    cursor: pointer;
+
+    &:hover {
+        color: #ffffff;
+        background: ${BRICK_RED};
+    }
+`;
+
+// Header container: full width so its children can stretch to the edges
 const PageHeader = styled.header`
     width: 100%;
     margin: 0 0 8px;
@@ -259,9 +283,6 @@ const PageTitle = styled.h1`
     color: ${BRICK_RED};
 `;
 
-// FIX: removed `max-width: 60ch`. That cap was making the paragraph stop at
-// ~60 characters and look like it was inside a narrow container. width:100%
-// lets it fill the full content area, left wall to right wall.
 const PageSubtitle = styled.p`
     margin: 0;
     width: 100%;
@@ -407,9 +428,9 @@ const PokemonCard = styled.li<{ $isExpanded: boolean }>`
     }
 `;
 
-// The clickable "face" of the card. A real <button> so keyboard users can
-// focus it with Tab and activate it with Enter/Space. Clicking here toggles
-// the info panel.
+// The clickable "face" of the card.
+// A real <button> so keyboard users can focus it with Tab and activate it with Enter/Space.
+// Clicking here toggles the info panel.
 const CardButton = styled.button`
     display: flex;
     flex-direction: column;
@@ -444,7 +465,7 @@ const PokemonId = styled.span`
     color: ${BRICK_RED};
 `;
 
-// Variants chip — unchanged behavior; expands the variant panel.
+// Variants chip — expands the variant panel
 const VariantToggle = styled.button`
     margin-top: 4px;
     padding: 4px 10px;
@@ -462,7 +483,7 @@ const VariantToggle = styled.button`
     }
 `;
 
-// Info panel — appears below the card face when the card is clicked.
+// Info panel — appears below the card face when the card is clicked
 const InfoPanel = styled.div`
     width: 100%;
     margin-top: 8px;
@@ -506,7 +527,7 @@ const InfoDesc = styled.dd`
     text-transform: capitalize;
 `;
 
-const WikiLink = styled.a`
+const DetailLink = styled(Link)`
     display: inline-block;
     font-family: ${PIXEL};
     font-size: 8px;
@@ -533,7 +554,7 @@ const PanelError = styled.p`
     font-weight: 700;
 `;
 
-// Variant panel — unchanged from the previous version.
+// Variant panel
 const VariantPanel = styled.div`
     width: 100%;
     margin-top: 8px;
@@ -608,35 +629,42 @@ const LoadMoreButton = styled.button`
  * COMPONENT
  * =========================================================================== */
 export default function SearchPage() {
-    // Master data.
+    // Master data
     const [allPokemon, setAllPokemon] = useState<PokemonRow[]>([]);
     const [typeOptions, setTypeOptions] = useState<string[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-    // User controls.
+    // User controls
     const [searchTerm, setSearchTerm] = useState("");
     const [selectedType, setSelectedType] = useState("all");
     const [selectedGen, setSelectedGen] = useState(0);
     const [sortOrder, setSortOrder] = useState<SortOrder>("id-asc");
 
-    // Type filter.
+    // Type filter
     const [typeMemberNames, setTypeMemberNames] = useState<Set<string> | null>(null);
     const [isTypeLoading, setIsTypeLoading] = useState(false);
 
-    // Pagination.
-    const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+    // Pagination
+    const filterSignature = `${searchTerm}|${selectedType}|${selectedGen}|${sortOrder}`;
+    const [pagination, setPagination] = useState<{
+        signature: string;
+        count: number;
+    }>({ signature: filterSignature, count: PAGE_SIZE });
 
-    // Expanded panels.
+    const visibleCount =
+        pagination.signature === filterSignature ? pagination.count : PAGE_SIZE;
+
+    // Expanded panels
     const [expandedIds, setExpandedIds] = useState<Set<number>>(new Set());          // variants
     const [expandedInfoIds, setExpandedInfoIds] = useState<Set<number>>(new Set());  // species info
 
-    // Species info: cache by base ID so re-opening is instant.
+    // Species info: cache by base ID so re-opening is instant
     const [infoCache, setInfoCache] = useState<Map<number, SpeciesInfo>>(new Map());
     const [loadingInfoId, setLoadingInfoId] = useState<number | null>(null);
     const [infoErrorId, setInfoErrorId] = useState<number | null>(null);
 
-    // EFFECT 1: load every Pokemon name + every type name, once.
+    // EFFECT 1: load every Pokemon name + every type name, once
     useEffect(() => {
         let cancelled = false;
 
@@ -688,17 +716,21 @@ export default function SearchPage() {
         return () => { cancelled = true; };
     }, []);
 
-    // EFFECT 2: type filter fetch.
+    // EFFECT 2: type filter fetch
     useEffect(() => {
         let cancelled = false;
 
-        if (selectedType === "all") {
-            setTypeMemberNames(null);
-            setIsTypeLoading(false);
-            return;
-        }
+        async function syncTypeMembers() {
+            // No type filter active — clear the members set. This MUST run
+            // to reset a previous selection (e.g. user goes from "water"
+            // back to "all"); just skipping the fetch would leave stale
+            // typeMemberNames and the filter would silently keep applying.
+            if (selectedType === "all") {
+                setTypeMemberNames(null);
+                setIsTypeLoading(false);
+                return;
+            }
 
-        async function loadTypeMembers() {
             try {
                 setIsTypeLoading(true);
                 setTypeMemberNames(null);
@@ -717,18 +749,13 @@ export default function SearchPage() {
             }
         }
 
-        loadTypeMembers();
+        syncTypeMembers();
         return () => { cancelled = true; };
     }, [selectedType]);
 
-    // EFFECT 3: reset pagination when filters change.
-    useEffect(() => {
-        setVisibleCount(PAGE_SIZE);
-    }, [searchTerm, selectedType, selectedGen, sortOrder]);
-
     const allGroups = useMemo(() => buildGroups(allPokemon), [allPokemon]);
 
-    // Filtered + sorted families.
+    // Filtered + sorted families
     const filteredGroups = useMemo(() => {
         const gen = GENERATIONS.find((g) => g.value === selectedGen) ?? GENERATIONS[0];
         const term = searchTerm.trim().toLowerCase();
@@ -768,7 +795,7 @@ export default function SearchPage() {
 
     const visibleGroups = filteredGroups.slice(0, visibleCount);
 
-    // Toggle the variant panel (no network).
+    // Toggle the variant panel (no network)
     function toggleExpanded(id: number) {
         setExpandedIds((prev) => {
             const next = new Set(prev);
@@ -778,7 +805,7 @@ export default function SearchPage() {
         });
     }
 
-    // Toggle the info panel. Fetches species data on first open, caches it.
+    // Toggle the info panel. Fetches species data on first open, caches it
     async function toggleInfo(id: number) {
         const isOpen = expandedInfoIds.has(id);
 
@@ -819,6 +846,10 @@ export default function SearchPage() {
                 <StyledTopBar />
 
                 <StyledContent>
+                    {/* Back navigation to the homepage */}
+                    <BackHomeLink href="/" aria-label="Back to home">
+                        ← BACK TO HOME
+                    </BackHomeLink>
                     <PageHeader>
                         <PageTitle>Search Pokemon</PageTitle>
                         <PageSubtitle>
@@ -995,13 +1026,9 @@ export default function SearchPage() {
                                                                     </>
                                                                 )}
                                                             </InfoGrid>
-                                                            <WikiLink
-                                                                href={wikiUrl(group.base.name)}
-                                                                target="_blank"
-                                                                rel="noopener noreferrer"
-                                                            >
-                                                                Read more on Pokemon Wiki →
-                                                            </WikiLink>
+                                                            <DetailLink href={detailUrl(group.base.name)}>
+                                                                Read more about this Pokemon →
+                                                            </DetailLink>
                                                         </>
                                                     )}
                                                 </InfoPanel>
@@ -1036,7 +1063,12 @@ export default function SearchPage() {
                             {visibleCount < filteredGroups.length && (
                                 <LoadMoreButton
                                     type="button"
-                                    onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}
+                                    onClick={() =>
+                                        setPagination({
+                                            signature: filterSignature,
+                                            count: visibleCount + PAGE_SIZE,
+                                        })
+                                    }
                                 >
                                     LOAD MORE
                                 </LoadMoreButton>

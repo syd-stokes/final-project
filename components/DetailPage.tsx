@@ -29,6 +29,7 @@
 import styled from "styled-components";
 import { Press_Start_2P } from "next/font/google";
 import type { PokemonDetailProps } from "@/types/pokemon";
+import Link from "next/link";
 
 // blocky/pixelated font for headings and labels (meant to resemble
 // old pokemon games) (sources: https://nextjs.org/docs/app/getting-started/fonts,
@@ -207,6 +208,35 @@ const StyledSize = styled.div`
   font-size: 11px;
 `;
 
+// row for navigation buttons to the search page and homepage:
+const StyledNavRow = styled.nav`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  max-width: 800px;
+  margin: 0 auto 16px;
+`;
+
+// navigation button (styled similarly to the "BACK TO HOME" 
+// button on the search page to match the retro pokedex aestheic):
+const StyledNavLink = styled(Link)`
+  display: inline-block;
+  padding: 6px 12px;
+  font-family: ${PIXEL};
+  font-size: 9px;
+  color: ${BRICK_RED};
+  background: #ffffff;
+  border: 2px solid ${BRICK_RED};
+  border-radius: 6px;
+  text-decoration: none;
+  cursor: pointer;
+  
+  &:hover {
+    color: #ffffff;
+    background: ${BRICK_RED};
+  }
+`;
+
 // helper function turns API names into display names (e.g. "lightning-rod" -> "Lightning Rod"):
 function formatName(name: string): string {
   // "hp" is a special case that should be in all-caps:
@@ -230,7 +260,14 @@ export default function DetailPage({ pokemon, displayName, description, category
 
   return (
     <StyledPage>
+      {/* buttons to go back to the homepage or the search page: */}
+      <StyledNavRow>
+        <StyledNavLink href="/">TO HOMEPAGE</StyledNavLink>
+        <StyledNavLink href="/search">TO SEARCH PAGE</StyledNavLink>
+      </StyledNavRow>
+
       <StyledWrapper>
+
         {/* red top bar (decoration only): */}
         <StyledTopBar/>
 

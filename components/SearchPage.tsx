@@ -706,8 +706,14 @@ export default function SearchPage() {
                     fetch(`${API_BASE}/type`),
                 ]);
 
+                if (cancelled) return;
+
+                // Non-OK response: report the error inline instead of throwing an exception.
                 if (!pokemonRes.ok || !typeRes.ok) {
-                    throw new Error("PokeAPI responded with a non-OK status");
+                    setErrorMsg(
+                        "Could not load Pokemon data. Check your internet connection and refresh the page."
+                    );
+                    return;
                 }
 
                 const pokemonJson: { results: NamedResource[] } = await pokemonRes.json();
@@ -766,7 +772,14 @@ export default function SearchPage() {
                 setTypeMemberNames(null);
 
                 const res = await fetch(`${API_BASE}/type/${selectedType}`);
-                if (!res.ok) throw new Error("Type endpoint failed");
+                if (cancelled) return;
+
+                // Non-OK response: treat as "type filter active, no members match"
+                // so the UI shows the empty state instead of a spinner.
+                if (!res.ok) {
+                    setTypeMemberNames(new Set());
+                    return;
+                }
 
                 const json: { pokemon: { pokemon: NamedResource }[] } = await res.json();
                 if (cancelled) return;

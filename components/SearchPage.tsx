@@ -237,10 +237,18 @@ const StyledContent = styled.div`
     font-family: system-ui, "Segoe UI", sans-serif;
 `;
 
-// Back-to-home link styled as an outlined pill.
-const BackHomeLink = styled(Link)`
+// Row that holds page-level navigation buttons & sits outside the Pokedex box.
+const StyledNavRow = styled.nav`
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    max-width: 960px;
+    margin: 0 auto 16px;
+`;
+
+// Single navigation button.
+const StyledNavLink = styled(Link)`
     display: inline-block;
-    margin-bottom: 12px;
     padding: 6px 12px;
     font-family: ${PIXEL};
     font-size: 9px;
@@ -865,14 +873,15 @@ export default function SearchPage() {
 
     return (
         <StyledPage>
+            {/* Nav sits above the Pokedex box */}
+            <StyledNavRow>
+                <StyledNavLink href="/">TO HOMEPAGE</StyledNavLink>
+            </StyledNavRow>
+
             <StyledWrapper>
                 <StyledTopBar />
 
                 <StyledContent>
-                    <BackHomeLink href="/" aria-label="Back to home">
-                        ← BACK TO HOME
-                    </BackHomeLink>
-
                     <PageHeader>
                         <PageTitle>Search Pokemon</PageTitle>
                         <PageSubtitle>

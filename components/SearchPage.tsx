@@ -5,60 +5,36 @@
  * File:        components/SearchPage.tsx
  * Created By:  Catalina Huynh
  * Component:   SearchPage
- * Purpose:     Search / Filter page for the Pokemon Stats Analyzer.
- *              Search by name/Pokedex number, filter by type, filter by
- *              generation/region, and sort the results. Data from PokeAPI.
+ * Purpose:     Search and filter page for the Pokemon Stats Analyzer.
+ *              - Searches Pokemon by name or Pokedex number
+ *              - Filters by type and by generation
+ *              - Sorts by Pokedex number or by name
+ *              - Groups variants under their base species
+ *              - Shows a Pokedex entry panel when a card is clicked
+ *              - Links each card and each variant row to its DetailPage
  *
- *              Pokemon that are forms/variants of the same species are
- *              grouped under a single "family" card. Clicking the card's
- *              sprite/name/ID expands a Pokedex entry (description, genus,
- *              habitat, capture rate, generation, legendary/mythical status)
- *              fetched from PokeAPI's /pokemon-species endpoint, plus a
- *              "Read more" link to the matching Pokemon Wiki (Fandom) page.
- *
- * External APIs:
- *   - https://pokeapi.co/api/v2  (Pokemon list, types, species detail)
- *
+ * External API:  https://pokeapi.co/api/v2
+ *                (list, types, species detail)
  * Internal routes:
- *   - /                     >> homepage. Linked via the "Back to home"
- *                              button at the top of this page.
- *   - /pokemon?name={name}  >> app/pokemon/page.tsx renders the DetailPage
- *                              component. Two link sources on this page:
- *                              1. The "Read more about this Pokemon" button
- *                                 in the base card's info panel (below the
- *                                 short bio).
- *                              2. Every row in the expanded variant panel
- *                                 — so clicking "Pikachu Rock Star" navigates
- *                                 to /pokemon?name=pikachu-rock-star, giving
- *                                 the full Pokedex treatment for the variant
- *                                 itself (not just the base species).
+ *   - /                    -> homepage, linked via the "Back to home" button
+ *   - /pokemon?name={name} -> DetailPage, linked from card info panels and
+ *                             from each variant row
  *
  * Dependencies: react, styled-components, next/font (Press Start 2P),
- *               next/link (client-side navigation to the DetailPage)
+ *               next/link
  *
- * Styling/Design Inspiration:
- *   Color Palette:
- *   https://coolors.co/2d728f-d2e8ee-f5ee9e-f49e4c-ab3428
- *
- * Why "use client":
- *   Uses useState / useEffect / useMemo and browser fetch().
- *
- * Why the "info" panel of a card uses PokeAPI species data:
- *   The card's short bio (description, genus, habitat, capture rate,
- *   generation, legendary/mythical flag) is shown inline so users can scan
- *   several Pokemon quickly without leaving the search page. Clicking
- *   "Read more about this Pokemon" then navigates to the full DetailPage
- *   where artwork, base stats, abilities, and size are laid out properly.
+ * The "use client" directive is required because this component uses React hooks
+ * (useState, useEffect, useMemo) and browser fetch().
  * ============================================================================
  */
 
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";              // client-side nav to /pokemon?name=...
+import Link from "next/link";
 import styled from "styled-components";
 import { Press_Start_2P } from "next/font/google";
 
 /* ---------------------------------------------------------------------------
- * Theme (shared with DetailPage.tsx)
+ * Theme
  * ------------------------------------------------------------------------- */
 const pixelFont = Press_Start_2P({ weight: "400", subsets: ["latin"] });
 const PIXEL = pixelFont.style.fontFamily;
@@ -79,7 +55,7 @@ type PokemonGroup = {
     variants: PokemonRow[];
 };
 
-/** Shape of the fields we read from PokeAPI /pokemon-species/{id}. */
+/** Fields read from PokeAPI /pokemon-species/{id}. */
 type SpeciesApiResponse = {
     genera?: { genus: string; language: { name: string } }[];
     flavor_text_entries?: { flavor_text: string; language: { name: string } }[];
@@ -90,7 +66,7 @@ type SpeciesApiResponse = {
     generation?: { name: string };
 };
 
-/** Cleaned species info displayed in the card's info panel. */
+/** Cleaned species info displayed in a card's info panel. */
 type SpeciesInfo = {
     genus: string;
     flavorText: string;
@@ -105,8 +81,13 @@ type SpeciesInfo = {
  * Constants
  * ------------------------------------------------------------------------- */
 const API_BASE = "https://pokeapi.co/api/v2";
+
+// PokeAPI assigns IDs below 10000 to base species and IDs at or above
+// 10000 to forms and variants.
 const VARIANT_ID_THRESHOLD = 10000;
 
+// Generation dropdown options. Each entry carries an ID range used to
+// filter the master Pokemon list by Pokedex number.
 const GENERATIONS = [
     { label: "All generations",           value: 0, min: 0,    max: 99999 },
     { label: "Gen I - Kanto (1-151)",     value: 1, min: 1,    max: 151 },
@@ -120,8 +101,10 @@ const GENERATIONS = [
     { label: "Gen IX - Paldea (906-1025)",value: 9, min: 906,  max: 1025 },
 ];
 
+// Number of cards revealed per "Load more" click.
 const PAGE_SIZE = 60;
 
+// URL pattern for the PokeAPI sprite repository.
 const spriteUrl = (id: number) =>
     `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${id}.png`;
 
@@ -129,7 +112,7 @@ const spriteUrl = (id: number) =>
  * Helpers
  * ------------------------------------------------------------------------- */
 
-/** "pikachu-rock-star" -> "Pikachu Rock Star"; "hp" -> "HP"; "phd" -> "PhD". */
+/** Converts API slugs to display text: "pikachu-rock-star" -> "Pikachu Rock Star". */
 function formatName(name: string): string {
     return name
         .split("-")
@@ -141,16 +124,16 @@ function formatName(name: string): string {
         .join(" ");
 }
 
-/**
- * Internal link to the DetailPage route (app/pokemon/page.tsx), which reads
- * the `name` query parameter, fetches the full Pokemon via getPokemonSSR,
- * and renders the DetailPage component.
- */
+/** Builds the internal DetailPage URL for a given Pokemon name. */
 function detailUrl(name: string): string {
     return `/pokemon?name=${encodeURIComponent(name)}`;
 }
 
-/** Fetch + clean the species data we show in the info panel. */
+/**
+ * Fetches the species endpoint for a Pokemon ID and returns cleaned
+ * English-only info: genus, flavor text, habitat, capture rate,
+ * legendary/mythical flags, and the generation label.
+ */
 async function fetchSpeciesInfo(id: number): Promise<SpeciesInfo> {
     const res = await fetch(`${API_BASE}/pokemon-species/${id}`);
     if (!res.ok) throw new Error("Species endpoint failed");
@@ -164,7 +147,7 @@ async function fetchSpeciesInfo(id: number): Promise<SpeciesInfo> {
         json.flavor_text_entries?.find((f) => f.language.name === "en")
             ?.flavor_text ?? "";
 
-    // PokeAPI flavor text contains form feeds and newlines mid-sentence
+    // Flavor text from PokeAPI contains form-feeds and newlines mid-sentence.
     const cleanedFlavor = englishFlavor
         .replace(/[\n\f\r]+/g, " ")
         .replace(/\s+/g, " ")
@@ -184,7 +167,10 @@ async function fetchSpeciesInfo(id: number): Promise<SpeciesInfo> {
 }
 
 /**
- * Group base species and their variants.
+ * Groups a Pokemon list into { base, variants[] } families.
+ * A variant is any entry whose ID is at or above VARIANT_ID_THRESHOLD and
+ * whose name starts with "<base>-". Variants are matched against the longest
+ * possible base name first, so hyphenated base names match correctly.
  */
 function buildGroups(pokemon: PokemonRow[]): PokemonGroup[] {
     const bases = pokemon.filter((p) => p.id < VARIANT_ID_THRESHOLD);
@@ -221,7 +207,7 @@ function buildGroups(pokemon: PokemonRow[]): PokemonGroup[] {
 }
 
 /* ===========================================================================
- * STYLED COMPONENTS
+ * Styled components
  * =========================================================================== */
 
 const StyledPage = styled.main`
@@ -251,7 +237,7 @@ const StyledContent = styled.div`
     font-family: system-ui, "Segoe UI", sans-serif;
 `;
 
-// "Back to home" Homepage button
+// Back-to-home link styled as an outlined pill.
 const BackHomeLink = styled(Link)`
     display: inline-block;
     margin-bottom: 12px;
@@ -271,7 +257,7 @@ const BackHomeLink = styled(Link)`
     }
 `;
 
-// Header container: full width so its children can stretch to the edges
+// Full-width header. On screens ≤ 900px, its contents are centered.
 const PageHeader = styled.header`
     width: 100%;
     margin: 0 0 8px;
@@ -288,6 +274,7 @@ const PageTitle = styled.h1`
     color: ${BRICK_RED};
 `;
 
+// Full-width subtitle paragraph.
 const PageSubtitle = styled.p`
     margin: 0;
     width: 100%;
@@ -423,7 +410,7 @@ const PokemonCard = styled.li<{ $isExpanded: boolean }>`
     border: 2px solid ${({ $isExpanded }) => ($isExpanded ? BRICK_RED : "#dddddd")};
     border-radius: 8px;
     box-shadow: ${({ $isExpanded }) =>
-            $isExpanded ? `0 4px 0 ${DARK_BRICK_RED}` : "none"};
+    $isExpanded ? `0 4px 0 ${DARK_BRICK_RED}` : "none"};
     transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 
     &:hover {
@@ -433,9 +420,7 @@ const PokemonCard = styled.li<{ $isExpanded: boolean }>`
     }
 `;
 
-// The clickable "face" of the card.
-// A real <button> so keyboard users can focus it with Tab and activate it with Enter/Space.
-// Clicking here toggles the info panel.
+// Clickable card face: sprite, name, and Pokedex number.
 const CardButton = styled.button`
     display: flex;
     flex-direction: column;
@@ -470,7 +455,7 @@ const PokemonId = styled.span`
     color: ${BRICK_RED};
 `;
 
-// Variants chip — expands the variant panel
+// Toggle button that opens and closes a card's variant panel.
 const VariantToggle = styled.button`
     margin-top: 4px;
     padding: 4px 10px;
@@ -488,7 +473,7 @@ const VariantToggle = styled.button`
     }
 `;
 
-// Info panel — appears below the card face when the card is clicked
+// Info panel opened by clicking a card face.
 const InfoPanel = styled.div`
     width: 100%;
     margin-top: 8px;
@@ -532,6 +517,7 @@ const InfoDesc = styled.dd`
     text-transform: capitalize;
 `;
 
+// Link to the DetailPage, styled as an underlined brick-red label.
 const DetailLink = styled(Link)`
     display: inline-block;
     font-family: ${PIXEL};
@@ -559,7 +545,7 @@ const PanelError = styled.p`
     font-weight: 700;
 `;
 
-// Variant panel
+// Panel that lists a base Pokemon's variants.
 const VariantPanel = styled.div`
     width: 100%;
     margin-top: 8px;
@@ -576,7 +562,6 @@ const VariantPanelHeader = styled.p`
     text-transform: uppercase;
 `;
 
-// Tiny helper line below the panel header so users know rows are links.
 const VariantPanelHint = styled.p`
     margin: 0 0 8px;
     font-size: 10px;
@@ -596,12 +581,13 @@ const VariantList = styled.ul`
     overflow-y: auto;
 `;
 
-// Semantic list-item wrapper
+// Thin wrapper around a single variant row.
 const VariantItem = styled.li`
     list-style: none;
 `;
 
-// The clickable variant row
+// Clickable row inside the variant panel. Navigates to that variant's
+// DetailPage.
 const VariantLink = styled(Link)`
     display: grid;
     grid-template-columns: 32px 1fr auto;
@@ -659,26 +645,28 @@ const LoadMoreButton = styled.button`
 `;
 
 /* ===========================================================================
- * COMPONENT
+ * Component
  * =========================================================================== */
 export default function SearchPage() {
-    // Master data
+    // Master lists loaded once on mount.
     const [allPokemon, setAllPokemon] = useState<PokemonRow[]>([]);
     const [typeOptions, setTypeOptions] = useState<string[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-    // User controls
+    // Filter and sort values chosen by the user.
     const [searchTerm, setSearchTerm] = useState("");
     const [selectedType, setSelectedType] = useState("all");
     const [selectedGen, setSelectedGen] = useState(0);
     const [sortOrder, setSortOrder] = useState<SortOrder>("id-asc");
 
-    // Type filter
+    // Member names of the selected type. null when no type filter is active.
     const [typeMemberNames, setTypeMemberNames] = useState<Set<string> | null>(null);
     const [isTypeLoading, setIsTypeLoading] = useState(false);
 
-    // Pagination
+    // Pagination. The signature records which filter combination the count
+    // was set for; when the filters change, the count derives back to
+    // PAGE_SIZE without an extra render cycle.
     const filterSignature = `${searchTerm}|${selectedType}|${selectedGen}|${sortOrder}`;
     const [pagination, setPagination] = useState<{
         signature: string;
@@ -688,16 +676,16 @@ export default function SearchPage() {
     const visibleCount =
         pagination.signature === filterSignature ? pagination.count : PAGE_SIZE;
 
-    // Expanded panels
-    const [expandedIds, setExpandedIds] = useState<Set<number>>(new Set());          // variants
-    const [expandedInfoIds, setExpandedInfoIds] = useState<Set<number>>(new Set());  // species info
+    // Open-panel trackers.
+    const [expandedIds, setExpandedIds] = useState<Set<number>>(new Set());          // variant panels
+    const [expandedInfoIds, setExpandedInfoIds] = useState<Set<number>>(new Set());  // info panels
 
-    // Species info: cache by base ID so re-opening is instant
+    // Species info cached by base Pokemon ID.
     const [infoCache, setInfoCache] = useState<Map<number, SpeciesInfo>>(new Map());
     const [loadingInfoId, setLoadingInfoId] = useState<number | null>(null);
     const [infoErrorId, setInfoErrorId] = useState<number | null>(null);
 
-    // EFFECT 1: load every Pokemon name + every type name, once
+    // Load the master Pokemon list and the type list once on mount.
     useEffect(() => {
         let cancelled = false;
 
@@ -719,6 +707,8 @@ export default function SearchPage() {
 
                 if (cancelled) return;
 
+                // The list endpoint returns names and URLs; the ID is the
+                // last segment of the URL (e.g. ".../pokemon/25/" -> 25).
                 const rows: PokemonRow[] = pokemonJson.results
                     .map((entry) => ({
                         id: Number(entry.url.split("/").filter(Boolean).pop()),
@@ -729,6 +719,7 @@ export default function SearchPage() {
 
                 setAllPokemon(rows);
 
+                // "unknown" and "shadow" are internal PokeAPI pseudo-types.
                 setTypeOptions(
                     typeJson.results
                         .map((t) => t.name)
@@ -749,15 +740,13 @@ export default function SearchPage() {
         return () => { cancelled = true; };
     }, []);
 
-    // EFFECT 2: type filter fetch
+    // Fetch the selected type's member names whenever selectedType changes.
+    // Runs even when the selection is "all" so the previous type's members
+    // are cleared.
     useEffect(() => {
         let cancelled = false;
 
         async function syncTypeMembers() {
-            // No type filter active — clear the members set. This MUST run
-            // to reset a previous selection (e.g. user goes from "water"
-            // back to "all"); just skipping the fetch would leave stale
-            // typeMemberNames and the filter would silently keep applying.
             if (selectedType === "all") {
                 setTypeMemberNames(null);
                 setIsTypeLoading(false);
@@ -788,7 +777,7 @@ export default function SearchPage() {
 
     const allGroups = useMemo(() => buildGroups(allPokemon), [allPokemon]);
 
-    // Filtered + sorted families
+    // Filtered and sorted families based on the current controls.
     const filteredGroups = useMemo(() => {
         const gen = GENERATIONS.find((g) => g.value === selectedGen) ?? GENERATIONS[0];
         const term = searchTerm.trim().toLowerCase();
@@ -828,7 +817,7 @@ export default function SearchPage() {
 
     const visibleGroups = filteredGroups.slice(0, visibleCount);
 
-    // Toggle the variant panel
+    // Toggles a base card's variant panel open or closed.
     function toggleExpanded(id: number) {
         setExpandedIds((prev) => {
             const next = new Set(prev);
@@ -838,7 +827,8 @@ export default function SearchPage() {
         });
     }
 
-    // Toggle the info panel. Fetches species data on first open, caches it
+    // Toggles a base card's info panel. Fetches the species data on first
+    // open and caches it for subsequent opens.
     async function toggleInfo(id: number) {
         const isOpen = expandedInfoIds.has(id);
 
@@ -849,7 +839,6 @@ export default function SearchPage() {
             return next;
         });
 
-        // Only fetch if we're opening and don't already have the data.
         if (isOpen || infoCache.has(id)) return;
 
         try {
@@ -864,6 +853,7 @@ export default function SearchPage() {
         }
     }
 
+    // Clears every filter, sort, and open panel.
     function handleReset() {
         setSearchTerm("");
         setSelectedType("all");
@@ -879,10 +869,10 @@ export default function SearchPage() {
                 <StyledTopBar />
 
                 <StyledContent>
-                    {/* Back navigation to the homepage */}
                     <BackHomeLink href="/" aria-label="Back to home">
                         ← BACK TO HOME
                     </BackHomeLink>
+
                     <PageHeader>
                         <PageTitle>Search Pokemon</PageTitle>
                         <PageSubtitle>
@@ -993,7 +983,8 @@ export default function SearchPage() {
                                             key={group.base.id}
                                             $isExpanded={isInfoOpen || isVariantOpen}
                                         >
-                                            {/* Clickable card face — toggles the species info panel. */}
+                                            {/* Card face: sprite, name, Pokedex number.
+                                                Clicking toggles the info panel. */}
                                             <CardButton
                                                 type="button"
                                                 onClick={() => toggleInfo(group.base.id)}
@@ -1024,7 +1015,8 @@ export default function SearchPage() {
                                                 </VariantToggle>
                                             )}
 
-                                            {/* Species info panel */}
+                                            {/* Info panel: flavor text, genus, habitat,
+                                                capture rate, generation, and status. */}
                                             {isInfoOpen && (
                                                 <InfoPanel id={`info-${group.base.id}`}>
                                                     <InfoPanelHeader>Pokedex Entry</InfoPanelHeader>
@@ -1067,7 +1059,8 @@ export default function SearchPage() {
                                                 </InfoPanel>
                                             )}
 
-                                            {/* Variant panel */}
+                                            {/* Variant panel: each row links to that
+                                                variant's DetailPage. */}
                                             {hasVariants && isVariantOpen && (
                                                 <VariantPanel id={`variants-${group.base.id}`}>
                                                     <VariantPanelHeader>
@@ -1078,7 +1071,6 @@ export default function SearchPage() {
                                                     </VariantPanelHint>
                                                     <VariantList>
                                                         {group.variants.map((v) => (
-                                                            // Each variant row links to its own DetailPage
                                                             <VariantItem key={v.id}>
                                                                 <VariantLink href={detailUrl(v.name)}>
                                                                     <VariantSprite

@@ -37,17 +37,26 @@ const StyledMain = styled.main`
 `;
 
 
+const StyledTopBar = styled.div`
+  height: 40px;
+  background: #ab3428;
+  border-bottom: 4px solid #73231c;
+`;
+
 // a mini "hero" section to hold the category buttons and welcome messae
 const StyledHero = styled.section`
     text-align: center;
-    padding: 24px 16px;
-    margin-bottom: 32px;
-    margin-left: 100px;
-    margin-right: 100px;
+    margin: 0 100px 32px; //consolidated margin rules into one
     background: #fff;
     border: 2px solid #ab3428;
     border-radius: 16px;
+    overflow: hidden; // for top bar to cut off at edges
 `;
+
+// moved padding to inner wrapper so top bar would fit snug against top of hero section
+const StyledHeroWrap = styled.div`
+    padding: 24px 16px;
+`
 
 
 const StyledPokeGrid = styled.div`
@@ -140,14 +149,14 @@ const Title = styled.h2`
 `;
 
 const StyledDescription = styled.h5`
-    font-weight: 1px + 1vw;
+    font-size: calc(1px + 1vw);
     font-family: ${pixelFont};
     color: #2d728f;
     padding: 30px;
 `;
 
 const CategoryText = styled.h5`
-    font-weight: 1px + 1vw;
+    font-size: calc(1px + 1vw);
     font-family: ${pixelFont};
     color: #2d728f;
     padding: 30px;
@@ -204,25 +213,29 @@ export default function HomePage() {
     return (
         <>
             <StyledMain>
-                <StyledHero>
-                <Title>Welcome to the PokeGuide!</Title>
-                <StyledDescription>Start browsing Pokemon by category:</StyledDescription>
-                <StyledCategoryList>
 
-                    { /*iterates through each listed category in lib/pokeCategories.ts and renders a button for each*/ }
-                    {/*cat is short for category!*/}
-                    {categoryList.map((cat) => (
-                        <li key={cat.name}>
-                            <StyledCategoryBar>
-                                {/*persist the color to know which category is currently selected*/}
-                            <StyledCategoryButton $pressed={currCategory === cat.label}
-                                onClick={() => selectCategory(cat)}>{cat.label}</StyledCategoryButton>
-                            </StyledCategoryBar>
-                        </li>
-                    ))}
-                </StyledCategoryList>
+                <StyledHero>
+                    <StyledTopBar/>
+                    <StyledHeroWrap>
+                    <Title>Welcome to the PokeGuide!</Title>
+                    <StyledDescription>Start browsing Pokemon by category:</StyledDescription>
+                    <StyledCategoryList>
+
+                        { /*iterates through each listed category in lib/pokeCategories.ts and renders a button for each*/ }
+                        {/*cat is short for category!*/}
+                        {categoryList.map((cat) => (
+                            <li key={cat.name}>
+                                <StyledCategoryBar>
+                                    {/*persist the color to know which category is currently selected*/}
+                                <StyledCategoryButton $pressed={currCategory === cat.label}
+                                    onClick={() => selectCategory(cat)}>{cat.label}</StyledCategoryButton>
+                                </StyledCategoryBar>
+                            </li>
+                        ))}
+                    </StyledCategoryList>
 
                     <StyledDescription>Click on a card to learn more about a Pokemon.</StyledDescription>
+                    </StyledHeroWrap>
                 </StyledHero>
 
                 {/*shows loading message while Pokemon are being fetched*/}

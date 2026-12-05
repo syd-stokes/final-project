@@ -6,7 +6,7 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 |------------------------|--------------------|---------------------------------|
 | Home / Feed            | Yawavi Nougloze    | `components/HomePage.tsx`       |
 | Search / Filter        | Catalina Huynh     | `components/SearchPage.tsx`     |
-| Type pages             | Maria              | (pending)                       |
+| Type pages             | Maria              | `components/TypePage.tsx`       |
 | Pokemon detail page    | Sydney Stokes      | `components/DetailPage.tsx`     |
 
 ## Getting Started

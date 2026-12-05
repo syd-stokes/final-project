@@ -32,9 +32,8 @@ const StyledMain = styled.main`
     margin: 0 auto;
     padding: 2rem;
     background-color: #d2e8ee;
-    font-family: "Segoe UI";
-    
-`
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+`;
 
 
 // a mini "hero" section to hold the category buttons and welcome messae
@@ -123,11 +122,12 @@ const StyledPokeCard = styled(Link)`
     height: 210px;
     text-decoration: none;
     text-transform: capitalize;
-    color: darkslateblue;
+    color: #000000ff;
     justify-content: center;
     
     &:hover {
         background-color: #e6eef2;
+        color: #ab3428;
     }
 `;
 

@@ -100,7 +100,7 @@ export async function fetchFeaturedCategories(category: Category) {
 
 // new function: grabs random indices from JSON response to randomize featured Pokemon
 // uses optimized Fisher Yates (https://stackoverflow.com/questions/2450954/how-to-randomize-shuffle-a-javascript-array)
-function randomize(data, n) {
+function randomize<T>(data: T[], n: number): T[] {      // "Failed to type checl" error was fixed by adding <T> to the function signature (source: https://www.typescriptlang.org/docs/handbook/2/generics.html)
     const dataCopy = [...data];
 
     for (let i = 0; i < dataCopy.length; i++) {

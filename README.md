@@ -1,13 +1,49 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# PokeGuide
 
-## Component Ownership
+A Pokedex-style web app for browsing Pokemon, built with Next.js and the public
+[PokeAPI](https://pokeapi.co/). Users can browse featured Pokemon by category,
+search and filter the full Pokedex, explore each of the 18 types, and open a
+detail page for any Pokemon with its artwork, stats, abilities, and Pokedex entry.
+
+## Project Type
+
+**Front-end using React**, built with [Next.js](https://nextjs.org) and bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app). Pages fetch live data from PokeAPI, with some data fetched on the server
+(server-side rendering) and some in the browser. There is no database.
+
+All components are styled with **styled-components** (CSS-in-JS). The only
+external CSS file is `app/globals.css`, used for global resets.
+
+## Team & Component Ownership
 
 | Component              | Owner              | File                            |
 |------------------------|--------------------|---------------------------------|
 | Home / Feed            | Yawavi Nougloze    | `components/HomePage.tsx`       |
 | Search / Filter        | Catalina Huynh     | `components/SearchPage.tsx`     |
-| Type pages             | Maria              | `components/TypePage.tsx`       |
+| Type pages             | Maria Gonzalez     | `components/TypePage.tsx`       |
 | Pokemon detail page    | Sydney Stokes      | `components/DetailPage.tsx`     |
+
+## Collaborative Work
+
+- **Project setup:** Next.js project skeleton, styled-components configuration,
+  and GitHub workflow (feature branches merged through pull requests).
+- **Shared design:** a consistent Pokedex look across all pages: brick red
+  accents (`#ab3428`), light blue backgrounds, and the Press Start 2P pixel font.
+- **Shared navigation:** the nav bar was moved into its own component
+  (`components/Nav.tsx`) and placed in `app/layout.tsx` so every page has it.
+- **Shared data fetching:** `getPokemonSSR` in `lib/getPokemon.ts` is reused by
+  the homepage, so species names load correctly everywhere.
+- **Linking between pages:** every page links to the detail page using the same
+  URL format: `/pokemon?name={name}`.
+
+## Pages
+
+| Route | Page |
+|---|---|
+| `/` | Homepage: browse Pokemon by ability, habitat, shape, or color |
+| `/search` | Search and filter all Pokemon |
+| `/type` | List of all 18 types |
+| `/type/types?name={type}` | One type's details (e.g. `?name=fire`) |
+| `/pokemon?name={name}` | One Pokemon's details (e.g. `?name=pikachu`) |
 
 ## Getting Started
 

@@ -1,11 +1,13 @@
 /**
  * File:       app/page.tsx
  * Owner:      Yawavi Nougloze
- * Purpose:    Root route ("/"). Placeholder until HomePage is implemented.
+ * Purpose:    Root route that loads Homepage ("/").
  */
+
+import HomePage from "@/components/HomePage";
+
 export default function Home() {
-  return (
-      <>
-      </>
-  );
+    return (
+        <HomePage/>
+    );
 }

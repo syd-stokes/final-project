@@ -1,9 +1,14 @@
 /**
  * ============================================================================
  * File:        types/pokemonType.ts
- * Purpose:     TypeScript for type data from the API.
+ * Created By:  Maria
+ * Purpose:     Shared TypeScript types for Pokemon type and move data.
+ *
+ * Used by:     lib/getType.ts, components/TypePage.tsx
  *
  * External API: https://pokeapi.co/api/v2  (no key required, CORS-enabled)
+ * Sources:      https://pokeapi.co/docs/v2#types
+ *               https://pokeapi.co/docs/v2#moves
  * ============================================================================
  */
 

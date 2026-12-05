@@ -83,33 +83,6 @@ const StyledSection = styled.h2`
   border-bottom: 3px solid ${BRICK_RED};
 `;
 
-
-const StyledNavRow = styled.nav`
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  max-width: 900px;
-  margin: 0 auto 16px;
-`;
-
-const StyledNavLink = styled(Link)`
-  display: inline-block;
-  padding: 6px 12px;
-  font-family: ${PIXEL};
-  font-size: 9px;
-  color: ${BRICK_RED};
-  background: #ffffff;
-  border: 2px solid ${BRICK_RED};
-  border-radius: 6px;
-  text-decoration: none;
-  cursor: pointer;
-  
-  &:hover {
-    color: #ffffff;
-    background: ${BRICK_RED};
-  }
-`;
-
 //styled list of all types as a nav to that type page
 const StyledTypeList = styled.nav`
   display: flex;
@@ -142,10 +115,6 @@ const StyledTypeLink = styled(Link)`
 export default function TypeList() {
     return(
         <BackgroundColor>
-            <StyledNavRow>
-                <StyledNavLink href="/">TO HOMEPAGE</StyledNavLink>
-                <StyledNavLink href="/search">TO SEARCH PAGE</StyledNavLink>
-            </StyledNavRow>
 
             <ContentWrapper>
                 <StyledTopBar/>

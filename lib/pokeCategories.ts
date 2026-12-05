@@ -1,4 +1,34 @@
+/**
+ * ============================================================================
+ * File:        lib/pokeCategories.ts
+ * Created By:  Yawavi Nougloze
+ * Updated By:  Sydney Stokes (fetchOption now uses getPokemonSSR from
+ *              lib/getPokemon.ts so species names like "deoxys" load correctly)
+ * Purpose:     Data & fetching logic for homepage's "browse by category" section.
+ *              Defines categories (ability, habitat, shape, color) and fetches
+ *              a random set of Pokemon for each featured option.
+ *
+ * Exports:
+ *   categoryList                     - the categories and featured options
+ *                                      shown as buttons on the homepage
+ *   fetchFeaturedCategories(category) - fetches 5 random Pokemon for each
+ *                                      featured option in a category
+ *   formatName(name)                 - turns API names into display names
+ *                                      (e.g. "lightning-rod" -> "Lightning Rod")
+ *   PokeField, PokeGroup, Category   - shared types for the data above
+ *
+ * Used by:     components/HomePage.tsx
+ *
+ * External API: https://pokeapi.co/api/v2  (no key required)
+ * Sources:      https://pokeapi.co/docs/v2#abilities
+ *               https://pokeapi.co/docs/v2#pokemon-habitats
+ *               https://pokeapi.co/docs/v2#pokemon-shapes
+ *               https://pokeapi.co/docs/v2#pokemon-colors
+ * ============================================================================
+ */
+
 import type { Pokemon } from "@/types/pokemon";
+import { getPokemonSSR } from "@/lib/getPokemon";
 
 const API_URL = "https://pokeapi.co/api/v2/";
 
@@ -102,20 +132,16 @@ async function fetchOption(categoryName: string, option: string): Promise<PokeGr
             (poke: {pokemon: PokeField}) => poke.pokemon);
     }
 
-    // fetching details for random four matchedPokemon and redirecting to relevant detail pages
-    const pokemon: Pokemon[] = await Promise.all(
-        randomize(matchedPokemon, 5).map(async (poke) => {
-            const pokeDetail = await fetch(`${API_URL}/pokemon/${poke.name}`);
-            // error checking in case Detail URL link fails
-            if (!res.ok) {
-                throw new Error(`Could not fetch ${categoryName}/${option}: ${res.status}`);
-            }
-
-            return pokeDetail.json();
-        })
+    // fetch details for 5 random matched Pokemon; getPokemonSSR (lib/getPokemon.ts)
+    // falls back to a species' default form (e.g. "deoxys" -> "deoxys-normal")
+    // and returns null instead of crashing if a Pokemon can't be found
+    const results = await Promise.all(
+        randomize(matchedPokemon, 5).map((poke) => getPokemonSSR(poke.name).catch(() => null))
     );
 
-    return {name: option,
-        pokemon: pokemon};
+    // keep only the Pokemon that loaded successfully
+    const pokemon = results.filter((p): p is Pokemon => p !== null);
+
+    return { name: option, pokemon: pokemon };
 
 }

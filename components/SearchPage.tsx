@@ -237,34 +237,6 @@ const StyledContent = styled.div`
     font-family: system-ui, "Segoe UI", sans-serif;
 `;
 
-// Row that holds page-level navigation buttons & sits outside the Pokedex box.
-const StyledNavRow = styled.nav`
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-    max-width: 960px;
-    margin: 0 auto 16px;
-`;
-
-// Single navigation button.
-const StyledNavLink = styled(Link)`
-    display: inline-block;
-    padding: 6px 12px;
-    font-family: ${PIXEL};
-    font-size: 9px;
-    color: ${BRICK_RED};
-    background: #ffffff;
-    border: 2px solid ${BRICK_RED};
-    border-radius: 6px;
-    text-decoration: none;
-    cursor: pointer;
-
-    &:hover {
-        color: #ffffff;
-        background: ${BRICK_RED};
-    }
-`;
-
 // Full-width header. On screens ≤ 900px, its contents are centered.
 const PageHeader = styled.header`
     width: 100%;
@@ -886,10 +858,6 @@ export default function SearchPage() {
 
     return (
         <StyledPage>
-            {/* Nav sits above the Pokedex box */}
-            <StyledNavRow>
-                <StyledNavLink href="/">TO HOMEPAGE</StyledNavLink>
-            </StyledNavRow>
 
             <StyledWrapper>
                 <StyledTopBar />

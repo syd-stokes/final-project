@@ -4,8 +4,7 @@
  * Created By:  Yawavi Nougloze
  * Component:   HomePage
  * Purpose:     Homepage/landing page for the Pokemon Guide.
- *              Features a blurb about the guide, Pokemon by pre-selected categories, detail cards,
- *              and a Navigation component for the different pages.
+ *              Features a blurb about the guide, Pokemon by pre-selected categories, and detail cards.
  *
  * External API: https://pokeapi.co/api/v2
  * Dependencies: react, styled-components (CSS-in-JS, per project rules)
@@ -26,14 +25,6 @@ const font = Press_Start_2P({
 });
 
 const pixelFont = font.style.fontFamily;
-
-// rounded red border around the page
-
-const StyledPage = styled.div`
-    border: 2px solid #ab3428;
-    border-radius: 12px;
-    
-`
 
 // sets background color for page and margin and padding for main below nav
 
@@ -59,25 +50,8 @@ const StyledHero = styled.section`
 `;
 
 
-// styled nav component to navigate between home, search, and types
-const StyledNav = styled.nav`
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 12px 24px;
-    border-radius: 10px;
-    border-bottom: 1px solid lightblue;
-    background-color: #ab3428; 
-    color: white;
-`;
-
 const StyledPokeGrid = styled.div`
     display: grid;
-`
-
-const StyledRows = styled.div`
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
 `
 
 const StyledList = styled.ul`
@@ -152,6 +126,9 @@ const StyledPokeCard = styled(Link)`
     color: darkslateblue;
     justify-content: center;
     
+    &:hover {
+        background-color: #e6eef2;
+    }
 `;
 
 
@@ -176,25 +153,6 @@ const CategoryText = styled.h5`
     margin: 0 auto;
     text-transform: capitalize;
 `;
-
-const StyledCatHeading = styled.h3`
-    max-width: 560px;
-    margin: 24px auto 8px;
-`;
-
-const NavLinks = styled.div`
-    display: flex;
-    font-family: ${pixelFont};
-    text-decoration: none;
-    color: white;
-    gap: 20px;
-`;
-
-const NavLink = styled(Link)`
-    text-decoration: none;
-    color: white;
-`;
-
 
 
 export default function HomePage() {
@@ -235,16 +193,6 @@ export default function HomePage() {
 
     return (
         <>
-        <StyledPage>
-            <StyledNav>
-                <Title>PokeGuide</Title>
-                <NavLinks>
-                    <NavLink href="/">Home</NavLink>
-                    <NavLink href="/search">Search</NavLink>
-                    <NavLink href="/types">Types</NavLink>
-                </NavLinks>
-            </StyledNav>
-
             <StyledMain>
                 <StyledHero>
                 <Title>Welcome to the PokeGuide!</Title>
@@ -306,11 +254,7 @@ export default function HomePage() {
                     </div>))}
             {/*  might include a "More Info" section here */}
             </StyledMain>
-        </StyledPage>
         </>
-
     )
-
-
 
 }

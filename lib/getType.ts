@@ -1,20 +1,21 @@
 /**
  * ============================================================================
  * File:        lib/getType.ts
- * Purpose:
+ * Created By:  Maria
+ * Purpose:     Shared data-fetching functions for Pokemon types and moves.
  *
  * Exports:
- * getTypeSSR(name)       - gets one type by name.
+ *   getTypeSSR(name)  - gets one Pokemon type by name (e.g. "fire").
+ *                       Returns null if the type is not found.
+ *   getMoveSSR(name)  - gets one Pokemon move by name (e.g. "thunderbolt").
+ *                       Returns null if the move is not found.
  *
- * getMoveSSR(name)        - gets the pokemon move by name
- *
- *
- * Used by: app/type/types/page.tsx (Pokemon Type information page)
- *          components/TypePage.tsx (Pokemon Type component)
- *
+ * Used by:     app/type/types/page.tsx (Pokemon type information page)
+ *              components/TypePage.tsx (Pokemon type component)
  *
  * External API: https://pokeapi.co/api/v2  (no key required)
- * Sources:      https://pokeapi.co/docs/v2#type
+ * Sources:      https://pokeapi.co/docs/v2#types
+ *               https://pokeapi.co/docs/v2#moves
  * ============================================================================
  */
 

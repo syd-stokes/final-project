@@ -102,33 +102,6 @@ const StyledSubSection = styled.h2`
   font-size: 14px;
 `;
 
-
-const StyledNavRow = styled.nav`
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  max-width: 1000px;
-  margin: 0 auto 16px;
-`;
-
-const StyledNavLink = styled(Link)`
-  display: inline-block;
-  padding: 6px 12px;
-  font-family: ${PIXEL};
-  font-size: 9px;
-  color: ${BRICK_RED};
-  background: #ffffff;
-  border: 2px solid ${BRICK_RED};
-  border-radius: 6px;
-  text-decoration: none;
-  cursor: pointer;
-  
-  &:hover {
-    color: #ffffff;
-    background: ${BRICK_RED};
-  }
-`;
-
 //column to separate strenths and weaknesses
 const StyledColumn = styled.li`
   display: flex;
@@ -273,11 +246,6 @@ type Type = {
 export default function TypeInfo({type}: Type) {
     return(
         <BackgroundColor>
-            <StyledNavRow>
-                <StyledNavLink href="/">TO HOMEPAGE</StyledNavLink>
-                <StyledNavLink href="/type">TO TYPES PAGE</StyledNavLink>
-                <StyledNavLink href="/search">TO SEARCH PAGE</StyledNavLink>
-            </StyledNavRow>
 
             <ContentWrapper>
                 <StyledTopBar/>

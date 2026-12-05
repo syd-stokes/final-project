@@ -7,31 +7,36 @@
  *              are looking for one to get more information on in specific.
  *
  * External API: https://pokeapi.co/api/v2  (no key required, CORS-enabled)
- * Dependencies:
+ * Dependencies: react, styled-components (CSS-in-JS, per project rules),
+ *               next/font (Press Start 2P pixel font from Google Fonts)
  *
- * Styling/Design Inspiration:
  * ============================================================================
  */
-"use client";
 
 import styled from "styled-components";
 import { Press_Start_2P } from "next/font/google";
-import type { PokemonType } from "@/types/pokemonType";
+import type { PokemonType, PokemonMove } from "@/types/pokemonType";
 import Link from "next/link";
+import {notFound} from "next/navigation";
+import {getMoveSSR} from "@/lib/getType";
+import {getPokemonSSR} from "@/lib/getPokemon";
 
+//constant fonts and colors used throughout entire webpage across components
 const pixelFont = Press_Start_2P({ weight: "400", subsets: ["latin"] });
 const PIXEL = pixelFont.style.fontFamily;
 
 const BRICK_RED = "#ab3428";
 const DARK_BRICK_RED = "#73231c";
 
-const StyledPage = styled.main`
+//blue background of page
+const BackgroundColor = styled.main`
     min-height: 100vh;
     background: #cbedef;
     padding: 35px 16px;
 `;
 
-const StyledWrapper = styled.div`
+//white box where content is stored
+const ContentWrapper = styled.div`
   max-width: 1000px;
   margin: 0 auto;
   background: #ffffff;
@@ -41,18 +46,20 @@ const StyledWrapper = styled.div`
   overflow: hidden;
 `;
 
+
 const StyledTopBar = styled.div`
   height: 40px;
   background: ${BRICK_RED};
   border-bottom: 4px solid ${DARK_BRICK_RED};
 `;
 
-const StyledContent = styled.div`
+//content within white box
+const MainContent = styled.div`
   padding: 24px 28px 32px;
   font-family: system-ui, "Segoe UI", sans-serif;
 `;
 
-
+//styled h1 header
 const StyledParagraph = styled.p`
     margin-bottom: 10px;
     width: 100%;
@@ -61,8 +68,8 @@ const StyledParagraph = styled.p`
     font-size: 14px;
 `;
 
+//styled text with move generation
 const StyledGen = styled.p`
-    margin-left: 10px;
     margin-top: 5px;
     width: 100%;
     line-height: 1.5;
@@ -70,6 +77,7 @@ const StyledGen = styled.p`
     font-size: 8px;
 `;
 
+//styled type h1 header
 const StyledType = styled.h1`
   margin: 0 0 8px;
   font-family: ${PIXEL};
@@ -77,6 +85,7 @@ const StyledType = styled.h1`
     text-align: center;
 `;
 
+//styled section h2 header
 const StyledSection = styled.h2`
   margin: 28px 0 14px;
   padding-bottom: 8px;
@@ -86,11 +95,13 @@ const StyledSection = styled.h2`
   border-bottom: 3px solid ${BRICK_RED};
 `;
 
+//styled section h2 header for strengths and weaknesses
 const StyledSubSection = styled.h2`
   margin: 16px 0 14px;
   font-family: ${PIXEL};
   font-size: 14px;
 `;
+
 
 const StyledNavRow = styled.nav`
   display: flex;
@@ -118,6 +129,7 @@ const StyledNavLink = styled(Link)`
   }
 `;
 
+//column to separate strenths and weaknesses
 const StyledColumn = styled.li`
   display: flex;
   flex-wrap: nowrap;
@@ -126,6 +138,7 @@ const StyledColumn = styled.li`
   margin: 0 auto 10px;
 `;
 
+//list of all pokemon moves
 const StyledMoveList = styled.li`
   display: flex;
   flex-wrap: wrap;
@@ -134,6 +147,7 @@ const StyledMoveList = styled.li`
   margin: 0 auto 10px;
 `;
 
+//constraining a single move, making sure that there are 6 moves per row
 const StyledSingleMove = styled.span`
   padding: 8px 10px;
   font-family: ${PIXEL};
@@ -144,6 +158,7 @@ const StyledSingleMove = styled.span`
     border-left: 1px solid ${BRICK_RED};
 `;
 
+//list of all pokemon of this type
 const StyledPokemonList = styled.li`
   display: flex;
   flex-wrap: wrap;
@@ -152,6 +167,7 @@ const StyledPokemonList = styled.li`
   margin: 0 auto 10px;
 `;
 
+//constraining a single pokemon, making sure that there are 6 pokemon per row
 const StyledSinglePokemon = styled.span`
   padding: 8px 10px;
   font-family: ${PIXEL};
@@ -162,6 +178,7 @@ const StyledSinglePokemon = styled.span`
     line-height: 16px;
 `;
 
+//making each pokemon link to its detail page
 const StyledPokemon = styled(Link)`
     color: black;
     text-decoration: none;
@@ -171,6 +188,7 @@ const StyledPokemon = styled(Link)`
     }
 `;
 
+//list of types
 const StyledTypeList = styled.nav`
   display: flex;
   flex-wrap: wrap;
@@ -179,6 +197,7 @@ const StyledTypeList = styled.nav`
   margin: 0 auto 16px;
 `;
 
+//making each listed type a list to go to that specific type page
 const StyledTypeLink = styled(Link)`
     padding: 8px 12px;
     font-family: ${PIXEL};
@@ -198,9 +217,9 @@ const StyledTypeLink = styled(Link)`
     }
 `;
 
-//const API_URL = "https://pokeapi.co/api/v2";
-
+//helper function to make display names
 function formatName(name: string): string {
+    // split each at the hyphens, capitalize the new words, and join them with spaces:
     return name
         .split("-")
         .map((word) => {
@@ -209,37 +228,67 @@ function formatName(name: string): string {
         .join(" ");
 }
 
+//helper function to make linking to detailPage neater
 function pokemonUrl(name: string): string {
     return `/pokemon?name=${encodeURIComponent(name)}`;
 }
 
+//helper function to make linking to typePage neater
 function typeUrl(name: string): string {
     return `/type/types?name=${encodeURIComponent(name)}`;
 }
 
+//helper function to fetch the move generation from the move section of the pokeAPI
+async function moveGen(name:string) {
+
+    const move = await getMoveSSR(name).catch(() => null);
+    if (!move) notFound();
+
+    const gen = move.generation.name;
+
+    return gen
+        .split("-")
+        .map((word, index, arr) => {
+            if (index === arr.length - 1) { //split and make the roman numerals all capitalized
+                return word.toUpperCase();
+            }
+            return "Gen"; //add "Gen" instead of "Generation" for spacing purposes
+        })
+        .join(" ");
+}
+
+//helper function to fetch the pokemon number to display with name, call from the pokemon section of the pokeAPI
+async function getPokeId(name:string) {
+    const pokemon = await getPokemonSSR(name).catch(() => null);
+    if (!pokemon) notFound();
+
+    const id = pokemon.id.toString();
+    return Number(id)
+}
 
 type Type = {
     type: PokemonType;
 }
 
-// type MoveInfo = {
-//     name: string;
-//     generation: string;
-// }
-
 export default function TypeInfo({type}: Type) {
     return(
-        <StyledPage>
+        <BackgroundColor>
             <StyledNavRow>
                 <StyledNavLink href="/">TO HOMEPAGE</StyledNavLink>
                 <StyledNavLink href="/type">TO TYPES PAGE</StyledNavLink>
                 <StyledNavLink href="/search">TO SEARCH PAGE</StyledNavLink>
             </StyledNavRow>
 
-            <StyledWrapper>
+            <ContentWrapper>
                 <StyledTopBar/>
-                <StyledContent>
+                <MainContent>
                     <StyledType>{type.name.toUpperCase()}</StyledType>
+
+                    {/*
+                    in the Damage Relation section, it is mapping over each damage relation,
+                    i.e half_damage_to, double_damage to, etc, and mapping over each and displaying
+                    all types within that relation. it is split into strengths and weaknesses
+                     */}
                     <StyledSection>Damage Relations</StyledSection>
                     <StyledColumn>
                     <div>
@@ -285,26 +334,38 @@ export default function TypeInfo({type}: Type) {
                         </StyledTypeList>
                     </div>
                     </StyledColumn>
+
+                    {/*
+                    in the Pokemon of this Type section, it is mapping over all pokemon listed with
+                    this type in the type API call, and then using the getPokeId function to then also list
+                    the pokemon ID number. it is also linking the pokemon name to the pokemon detail page
+                     */}
+
                     <StyledSection>Pokemon of this Type</StyledSection>
                     <StyledPokemonList>
                         {type.pokemon.map((p) => (
                             <StyledSinglePokemon key={p.pokemon.name}>
                                 <StyledPokemon href={pokemonUrl(p.pokemon.name)}>{formatName(p.pokemon.name)}</StyledPokemon>
-                                <StyledGen>id | Types</StyledGen>
+                                <StyledGen>#{getPokeId(p.pokemon.name)}</StyledGen>
                             </StyledSinglePokemon>
                         ))}
                     </StyledPokemonList>
+
+                    {/*
+                    in the Moves of this Type section, it is mapping over all moves listed with
+                    this type in the type API call, and then using the moveGen function to then also list
+                    the generation the move was introduced.
+                     */}
                     <StyledSection>Moves of this Type</StyledSection>
                     <StyledMoveList>
-                        {type.moves.map((t) => (
-                            <StyledSingleMove key={t.name}>
-                                {formatName(t.name)}
-                                <StyledGen>generation</StyledGen>
+                        {type.moves.map((m) => (
+                            <StyledSingleMove key={m.name}>{formatName(m.name)}
+                                <StyledGen>{moveGen(m.name)}</StyledGen>
                             </StyledSingleMove>
                         ))}
                     </StyledMoveList>
-                </StyledContent>
-            </StyledWrapper>
-        </StyledPage>
+                </MainContent>
+            </ContentWrapper>
+        </BackgroundColor>
     )
 }

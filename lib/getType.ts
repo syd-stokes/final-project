@@ -6,8 +6,11 @@
  * Exports:
  * getTypeSSR(name)       - gets one type by name.
  *
+ * getMoveSSR(name)        - gets the pokemon move by name
+ *
  *
  * Used by: app/type/types/page.tsx (Pokemon Type information page)
+ *          components/TypePage.tsx (Pokemon Type component)
  *
  *
  * External API: https://pokeapi.co/api/v2  (no key required)
@@ -15,10 +18,13 @@
  * ============================================================================
  */
 
-import type { PokemonType } from "@/types/pokemonType";
+import type { PokemonType, PokemonMove } from "@/types/pokemonType";
 
 const API_URL = "https://pokeapi.co/api/v2";
 
+// function structure comes from Lecture 13, slide 5, as well as the example repo
+// (https://github.com/tazmanianDeviloper/csr-ssr-ssg-isr-app/blob/main/lib/getCharacters.ts)
+// (but returns null on a 404 so we can try a fallback):
 async function fetchJson(url: string) {
     const res = await fetch(url, { cache: "no-store" });
 
@@ -27,12 +33,26 @@ async function fetchJson(url: string) {
     return res.json();
 }
 
+// function to get a pokemon type by name
 export async function getTypeSSR(name: string): Promise<PokemonType | null> {
-
     const key = name.toLowerCase().trim();
 
+    // fetch by name
     const pokeType = await fetchJson(`${API_URL}/type/${key}`);
     if (pokeType) return pokeType;
 
-    return fetchJson(pokeType.type.url);
+    //return the type
+    return pokeType;
+}
+
+//function to get pokemon move by name
+export async function getMoveSSR(name: string): Promise<PokemonMove> {
+    const key = name.toLowerCase().trim();
+
+    //fetch by name
+    const pokeMove = await fetchJson(`${API_URL}/move/${key}`);
+    if (pokeMove) return pokeMove;
+
+    //return the move
+    return pokeMove;
 }

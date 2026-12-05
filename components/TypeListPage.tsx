@@ -8,7 +8,8 @@
  *              type, and shows all the moves of that type.
  *
  * External API: https://pokeapi.co/api/v2  (no key required, CORS-enabled)
- * Dependencies:
+ * Dependencies: react, styled-components (CSS-in-JS, per project rules),
+ *               next/font (Press Start 2P pixel font from Google Fonts)
  *
  * Styling/Design Inspiration:
  * ============================================================================
@@ -19,19 +20,22 @@ import styled from "styled-components";
 import { Press_Start_2P } from "next/font/google";
 import Link from "next/link";
 
+//constant fonts and colors used throughout entire webpage across components
 const pixelFont = Press_Start_2P({ weight: "400", subsets: ["latin"] });
 const PIXEL = pixelFont.style.fontFamily;
 
 const BRICK_RED = "#ab3428";
 const DARK_BRICK_RED = "#73231c";
 
-const StyledPage = styled.main`
+//blue background of page
+const BackgroundColor = styled.main`
   min-height: 100vh;
   background: #cbedef;
   padding: 35px 16px;
 `;
 
-const StyledWrapper = styled.div`
+//white box where content is stored
+const ContentWrapper = styled.div`
   max-width: 900px;
   margin: 0 auto;
   background: #ffffff;
@@ -47,11 +51,13 @@ const StyledTopBar = styled.div`
   border-bottom: 4px solid ${DARK_BRICK_RED};
 `;
 
-const StyledContent = styled.div`
+//content within white box
+const MainContent = styled.div`
   padding: 24px 28px 32px;
   font-family: system-ui, "Segoe UI", sans-serif;
 `;
 
+//styled h1 header
 const StyledHead = styled.h1`
   margin: 0 0 8px;
   font-family: ${PIXEL};
@@ -59,6 +65,7 @@ const StyledHead = styled.h1`
   padding: 5px 0px;
 `;
 
+//styled paragraph text
 const StyledParagraph = styled.p`
     margin: 0;
     width: 100%;
@@ -66,6 +73,7 @@ const StyledParagraph = styled.p`
     color: #444444;
 `;
 
+//styled h2 header
 const StyledSection = styled.h2`
   margin: 28px 0 14px;
   padding-bottom: 8px;
@@ -74,6 +82,7 @@ const StyledSection = styled.h2`
   color: ${BRICK_RED};
   border-bottom: 3px solid ${BRICK_RED};
 `;
+
 
 const StyledNavRow = styled.nav`
   display: flex;
@@ -101,6 +110,7 @@ const StyledNavLink = styled(Link)`
   }
 `;
 
+//styled list of all types as a nav to that type page
 const StyledTypeList = styled.nav`
   display: flex;
   flex-wrap: wrap;
@@ -110,6 +120,7 @@ const StyledTypeList = styled.nav`
   margin: 0 auto 16px;
 `;
 
+//making every type a link to that page
 const StyledTypeLink = styled(Link)`
   display: inline-block;
   padding: 6px 12px;
@@ -130,19 +141,21 @@ const StyledTypeLink = styled(Link)`
 
 export default function TypeList() {
     return(
-        <StyledPage>
+        <BackgroundColor>
             <StyledNavRow>
                 <StyledNavLink href="/">TO HOMEPAGE</StyledNavLink>
                 <StyledNavLink href="/search">TO SEARCH PAGE</StyledNavLink>
             </StyledNavRow>
 
-            <StyledWrapper>
+            <ContentWrapper>
                 <StyledTopBar/>
 
-                <StyledContent>
+                <MainContent>
+                    {/* description/intro to what pokemon types are */}
                     <StyledHead>Pokemon Types</StyledHead>
                     <StyledParagraph>All Pokemon and moves are assigned types. There are a total of 18 different types that these Pokemon or moves can have. Pokemon can have up to two types assigned to it, however moves can only have one corresponding type. Click on one of the types below to learn more about that Pokemon type!</StyledParagraph>
 
+                    {/* list of all pokemon types that can then take you to that specific type's page */}
                     <StyledSection>Type List</StyledSection>
                     <StyledTypeList>
                         <StyledTypeLink href="/type/types?name=normal">NORMAL</StyledTypeLink>
@@ -165,8 +178,8 @@ export default function TypeList() {
                         <StyledTypeLink href="/type/types?name=fairy">FAIRY</StyledTypeLink>
                     </StyledTypeList>
 
-                </StyledContent>
-            </StyledWrapper>
-        </StyledPage>
+                </MainContent>
+            </ContentWrapper>
+        </BackgroundColor>
     )
 }

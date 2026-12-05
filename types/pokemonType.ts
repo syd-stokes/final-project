@@ -8,8 +8,8 @@
  */
 
 export type PokemonType = {
-    name: string;
-    damage_relations: {
+    name: string; // type name
+    damage_relations: { //each is a list of other types and its relation to the current type
     no_damage_to: { name: string } [];
     half_damage_to: { name: string } [];
     double_damage_to: { name: string } [];
@@ -17,6 +17,11 @@ export type PokemonType = {
     half_damage_from: { name: string } [];
     double_damage_from: { name: string } [];
     }
-    pokemon: { pokemon: { name: string } }[];
-    moves: { name: string }[];
+    pokemon: { pokemon: { name: string } }[]; //list of pokemon of this type
+    moves: { name: string }[]; //list of moves of this type
+}
+
+export type PokemonMove = {
+    name: string; //name of move
+    generation: { name: string }; //generation of this move
 }

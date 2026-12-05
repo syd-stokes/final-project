@@ -29,6 +29,7 @@ const pixelFont = font.style.fontFamily;
 // sets background color for page and margin and padding for main below nav
 
 const StyledMain = styled.main`
+    min-height: 100vh;
     margin: 0 auto;
     padding: 2rem;
     background-color: #d2e8ee;
@@ -154,6 +155,15 @@ const CategoryText = styled.h5`
     text-transform: capitalize;
 `;
 
+// big brick red loading text, matching the loading screen on the detail page:
+const StyledLoadingText = styled.p`
+    padding: 64px 0;
+    font-family: ${pixelFont};
+    font-size: 32px;
+    color: #ab3428;
+    text-align: center;
+`;
+
 
 export default function HomePage() {
     const [groups, setCategories] = useState<PokeGroup[]>([]);
@@ -217,7 +227,7 @@ export default function HomePage() {
 
                 {/*shows loading message while Pokemon are being fetched*/}
                 {loading ? (
-                    <p>Loading featured Pokemon...</p>) :
+                    <StyledLoadingText>Loading...</StyledLoadingText>) :
                     (
 
                     currCategory && (

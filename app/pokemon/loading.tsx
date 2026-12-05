@@ -9,6 +9,39 @@
  * ============================================================================
  */
 
+"use client";
+
+import styled from "styled-components";
+import { Press_Start_2P } from "next/font/google";
+
+// blocky/pixelated font for headings and labels (meant to resemble
+// old pokemon games) (sources: https://nextjs.org/docs/app/getting-started/fonts,
+// https://fonts.google.com/specimen/Press+Start+2P):
+const pixelFont = Press_Start_2P({ weight: "400", subsets: ["latin"] });
+const PIXEL = pixelFont.style.fontFamily;
+const BRICK_RED = "#ab3428";        // main brick red (agreed upon accent color for cohesive page styling throughout project)
+
+
+// light blue background with the message centered on the screen:
+const StyledLoadingPage = styled.main`
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #cbedef;
+`;
+
+// big brick red loading text:
+const StyledLoadingText = styled.p`
+  font-family: ${PIXEL};
+  font-size: 32px;
+  color: ${BRICK_RED};
+`;
+
 export default function Loading() {
-  return <p>Loading Pokemon...</p>;
+  return (
+    <StyledLoadingPage>
+      <StyledLoadingText>Loading Pokemon...</StyledLoadingText>
+    </StyledLoadingPage>
+  );
 }

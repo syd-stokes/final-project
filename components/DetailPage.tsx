@@ -29,7 +29,6 @@
 import styled from "styled-components";
 import { Press_Start_2P } from "next/font/google";
 import type { PokemonDetailProps } from "@/types/pokemon";
-import Link from "next/link";
 
 // blocky/pixelated font for headings and labels (meant to resemble
 // old pokemon games) (sources: https://nextjs.org/docs/app/getting-started/fonts,

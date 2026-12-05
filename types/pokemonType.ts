@@ -22,7 +22,7 @@ export type PokemonType = {
     half_damage_from: { name: string } [];
     double_damage_from: { name: string } [];
     }
-    pokemon: { pokemon: { name: string } }[]; //list of pokemon of this type
+        pokemon: { pokemon: { name: string; url: string } }[]; //list of pokemon of this type (url ends in the pokemon's id)
     moves: { name: string }[]; //list of moves of this type
 }
 

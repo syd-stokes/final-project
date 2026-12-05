@@ -19,7 +19,6 @@ import type { PokemonType, PokemonMove } from "@/types/pokemonType";
 import Link from "next/link";
 import {notFound} from "next/navigation";
 import {getMoveSSR} from "@/lib/getType";
-import {getPokemonSSR} from "@/lib/getPokemon";
 
 //constant fonts and colors used throughout entire webpage across components
 const pixelFont = Press_Start_2P({ weight: "400", subsets: ["latin"] });
@@ -230,13 +229,11 @@ async function moveGen(name:string) {
         .join(" ");
 }
 
-//helper function to fetch the pokemon number to display with name, call from the pokemon section of the pokeAPI
-async function getPokeId(name:string) {
-    const pokemon = await getPokemonSSR(name).catch(() => null);
-    if (!pokemon) notFound();
-
-    const id = pokemon.id.toString();
-    return Number(id)
+//helper function to get a pokemon's number from the end of its PokeAPI url
+//(e.g. "https://pokeapi.co/api/v2/pokemon/25/" -> 25), so no extra fetch is needed
+//(same approach as SearchPage.tsx)
+function getPokeId(url: string): number {
+    return Number(url.split("/").filter(Boolean).pop());
 }
 
 type Type = {
@@ -314,7 +311,7 @@ export default function TypeInfo({type}: Type) {
                         {type.pokemon.map((p) => (
                             <StyledSinglePokemon key={p.pokemon.name}>
                                 <StyledPokemon href={pokemonUrl(p.pokemon.name)}>{formatName(p.pokemon.name)}</StyledPokemon>
-                                <StyledGen>#{getPokeId(p.pokemon.name)}</StyledGen>
+                                <StyledGen>#{String(getPokeId(p.pokemon.url)).padStart(4, "0")}</StyledGen>
                             </StyledSinglePokemon>
                         ))}
                     </StyledPokemonList>

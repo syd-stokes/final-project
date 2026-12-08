@@ -1,3 +1,10 @@
+/**
+ * File:       app/layout.tsx
+ * Owner:      All Members
+ * Purpose:    Root layout for the entire site. Renders 
+ *             the Nav component at the top of every page.
+ */
+
 import React from "react";
 import Nav from "@/components/Nav";
 import "./globals.css";

@@ -9,8 +9,13 @@
  * External API: https://pokeapi.co/api/v2
  * Dependencies: react, styled-components (CSS-in-JS, per project rules)
  *
+ * Why "use client":  
+ *   Slide 3 in Lecture 13 (10/27) gives us that: "the `use client` 
+ *   directive must also be added when a React Hook is used in a component."
+ *   So, we need it here to use styled-components.
  * ============================================================================
  */
+
 "use client";
 
 import { useState, useEffect, Fragment } from "react";

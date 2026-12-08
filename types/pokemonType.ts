@@ -1,7 +1,7 @@
 /**
  * ============================================================================
  * File:        types/pokemonType.ts
- * Created By:  Maria
+ * Created By:  Maria Gonzalez
  * Purpose:     Shared TypeScript types for Pokemon type and move data.
  *
  * Used by:     lib/getType.ts, components/TypePage.tsx

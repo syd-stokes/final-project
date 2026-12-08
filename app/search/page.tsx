@@ -7,6 +7,7 @@
  *
  * Test using: http://localhost:3000/search
  */
+
 import type { Metadata } from "next";
 import SearchPage from "@/components/SearchPage";
 

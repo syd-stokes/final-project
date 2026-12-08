@@ -1,7 +1,7 @@
 /**
  * ============================================================================
  * File:        lib/getType.ts
- * Created By:  Maria
+ * Created By:  Maria Gonzalez
  * Purpose:     Shared data-fetching functions for Pokemon types and moves.
  *
  * Exports:

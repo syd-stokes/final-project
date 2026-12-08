@@ -22,7 +22,7 @@ const PIXEL = pixelFont.style.fontFamily;
 const BRICK_RED = "#ab3428";        // main brick red (agreed upon accent color for cohesive page styling throughout project)
 
 
-// light blue background with the message centered on the screen:
+// light blue background with message centered on screen:
 const StyledLoadingPage = styled.main`
   min-height: 100vh;
   display: flex;
@@ -31,7 +31,7 @@ const StyledLoadingPage = styled.main`
   background: #cbedef;
 `;
 
-// big brick red loading text:
+// big loading text:
 const StyledLoadingText = styled.p`
   font-family: ${PIXEL};
   font-size: 32px;

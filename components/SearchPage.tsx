@@ -16,7 +16,6 @@
  * External API:  https://pokeapi.co/api/v2
  *                (list, types, species detail)
  * Internal routes:
- *   - /                    -> homepage, linked via the "Back to home" button
  *   - /pokemon?name={name} -> DetailPage, linked from card info panels and
  *                             from each variant row
  *
@@ -195,22 +194,22 @@ function buildGroups(pokemon: PokemonRow[]): PokemonGroup[] {
     const bases = pokemon.filter((p) => p.id < VARIANT_ID_THRESHOLD);
     const variants = pokemon.filter((p) => p.id >= VARIANT_ID_THRESHOLD);
 
-    const groups = new Map<string, PokemonGroup>();
-    const baseByName = new Map<string, PokemonRow>();
+    const groups: { [name: string]: PokemonGroup } = {};
+    const baseByName: { [name: string]: PokemonRow } = {};
 
     for (const base of bases) {
-        groups.set(base.name, { base, variants: [] });
-        baseByName.set(base.name, base);
+        groups[base.name] = { base, variants: [] };
+        baseByName[base.name] = base;
     }
 
     // Precompute each base's "stem" (everything before the first hyphen).
     // Used only as a fallback when the prefix-strip loop fails.
-    const stemToBase = new Map<string, PokemonRow>();
+    const stemToBase: { [stem: string]: PokemonRow } = {};
     for (const base of bases) {
         const stem = base.name.includes("-")
             ? base.name.substring(0, base.name.indexOf("-"))
             : base.name;
-        if (!stemToBase.has(stem)) stemToBase.set(stem, base);
+        if (!(stem in stemToBase)) stemToBase[stem] = base;
     }
 
     for (const variant of variants) {
@@ -223,8 +222,8 @@ function buildGroups(pokemon: PokemonRow[]): PokemonGroup[] {
         // "zygarde" (via an intermediate "zygarde-50" that is not a base).
         while (candidate.includes("-")) {
             candidate = candidate.substring(0, candidate.lastIndexOf("-"));
-            if (baseByName.has(candidate)) {
-                matched = baseByName.get(candidate)!;
+            if (candidate in baseByName) {
+                matched = baseByName[candidate];
                 break;
             }
         }
@@ -234,23 +233,23 @@ function buildGroups(pokemon: PokemonRow[]): PokemonGroup[] {
         // strip loop never lands on it directly.
         if (!matched) {
             const stem = variant.name.substring(0, variant.name.indexOf("-"));
-            if (variant.name.includes("-") && stemToBase.has(stem)) {
-                matched = stemToBase.get(stem)!;
+            if (variant.name.includes("-") && stem in stemToBase) {
+                matched = stemToBase[stem];
             }
         }
 
         if (matched) {
-            groups.get(matched.name)!.variants.push(variant);
+            groups[matched.name].variants.push(variant);
         } else {
-            groups.set(variant.name, { base: variant, variants: [] });
+            groups[variant.name] = { base: variant, variants: [] };
         }
     }
 
-    for (const group of groups.values()) {
+    for (const group of Object.values(groups)) {
         group.variants.sort((a, b) => a.id - b.id);
     }
 
-    return Array.from(groups.values());
+    return Object.values(groups);
 }
 
 /* ===========================================================================
@@ -437,7 +436,7 @@ const PokemonCard = styled.li<{ $isExpanded: boolean }>`
     border: 2px solid ${({ $isExpanded }) => ($isExpanded ? BRICK_RED : "#dddddd")};
     border-radius: 8px;
     box-shadow: ${({ $isExpanded }) =>
-            $isExpanded ? `0 4px 0 ${DARK_BRICK_RED}` : "none"};
+    $isExpanded ? `0 4px 0 ${DARK_BRICK_RED}` : "none"};
     transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 
     &:hover {
@@ -525,7 +524,8 @@ const InfoFlavor = styled.p`
     color: #333333;
 `;
 
-const InfoGrid = styled.dl`
+// Grid that holds each label + value pair in the info panel.
+const InfoGrid = styled.div`
     display: grid;
     grid-template-columns: auto 1fr;
     gap: 4px 10px;
@@ -533,12 +533,12 @@ const InfoGrid = styled.dl`
     font-size: 11px;
 `;
 
-const InfoTerm = styled.dt`
+const InfoTerm = styled.span`
     font-weight: 700;
     color: #555555;
 `;
 
-const InfoDesc = styled.dd`
+const InfoDesc = styled.span`
     margin: 0;
     color: #222222;
     text-transform: capitalize;
@@ -688,7 +688,7 @@ export default function SearchPage() {
     const [sortOrder, setSortOrder] = useState<SortOrder>("id-asc");
 
     // Member names of the selected type. null when no type filter is active.
-    const [typeMemberNames, setTypeMemberNames] = useState<Set<string> | null>(null);
+    const [typeMemberNames, setTypeMemberNames] = useState<string[] | null>(null);
     const [isTypeLoading, setIsTypeLoading] = useState(false);
 
     // Pagination. The signature records which filter combination the count
@@ -703,12 +703,13 @@ export default function SearchPage() {
     const visibleCount =
         pagination.signature === filterSignature ? pagination.count : PAGE_SIZE;
 
-    // Open-panel trackers.
-    const [expandedIds, setExpandedIds] = useState<Set<number>>(new Set());          // variant panels
-    const [expandedInfoIds, setExpandedInfoIds] = useState<Set<number>>(new Set());  // info panels
+    // Open-panel trackers: arrays of IDs for open variant panels and open
+    // info panels.
+    const [expandedIds, setExpandedIds] = useState<number[]>([]);
+    const [expandedInfoIds, setExpandedInfoIds] = useState<number[]>([]);
 
     // Species info cached by base Pokemon ID.
-    const [infoCache, setInfoCache] = useState<Map<number, SpeciesInfo>>(new Map());
+    const [infoCache, setInfoCache] = useState<{ [id: number]: SpeciesInfo }>({});
     const [loadingInfoId, setLoadingInfoId] = useState<number | null>(null);
     const [infoErrorId, setInfoErrorId] = useState<number | null>(null);
 
@@ -720,14 +721,12 @@ export default function SearchPage() {
             try {
                 setIsLoading(true);
 
-                const [pokemonRes, typeRes] = await Promise.all([
-                    fetch(`${API_BASE}/pokemon?limit=2000`),
-                    fetch(`${API_BASE}/type`),
-                ]);
+                const pokemonRes = await fetch(`${API_BASE}/pokemon?limit=2000`);
+                const typeRes = await fetch(`${API_BASE}/type`);
 
                 if (cancelled) return;
 
-                // Non-OK response: report the error inline instead of throwing an exception.
+                // Non-OK response: set the error message and exit.
                 if (!pokemonRes.ok || !typeRes.ok) {
                     setErrorMsg(
                         "Could not load Pokemon data. Check your internet connection and refresh the page."
@@ -793,19 +792,18 @@ export default function SearchPage() {
                 const res = await fetch(`${API_BASE}/type/${selectedType}`);
                 if (cancelled) return;
 
-                // Non-OK response: treat as "type filter active, no members match"
-                // so the UI shows the empty state instead of a spinner.
+                // Non-OK response: set an empty member list so the filter shows no matches.
                 if (!res.ok) {
-                    setTypeMemberNames(new Set());
+                    setTypeMemberNames([]);
                     return;
                 }
 
                 const json: { pokemon: { pokemon: NamedResource }[] } = await res.json();
                 if (cancelled) return;
 
-                setTypeMemberNames(new Set(json.pokemon.map((p) => p.pokemon.name)));
+                setTypeMemberNames(json.pokemon.map((p) => p.pokemon.name));
             } catch {
-                if (!cancelled) setTypeMemberNames(new Set());
+                if (!cancelled) setTypeMemberNames([]);
             } finally {
                 if (!cancelled) setIsTypeLoading(false);
             }
@@ -840,8 +838,8 @@ export default function SearchPage() {
         if (typeMemberNames) {
             result = result.filter(
                 (group) =>
-                    typeMemberNames.has(group.base.name) ||
-                    group.variants.some((v) => typeMemberNames.has(v.name))
+                    typeMemberNames.includes(group.base.name) ||
+                    group.variants.some((v) => typeMemberNames.includes(v.name))
             );
         }
 
@@ -859,12 +857,9 @@ export default function SearchPage() {
 
     // Toggles a base card's variant panel open or closed.
     function toggleExpanded(id: number) {
-        setExpandedIds((prev) => {
-            const next = new Set(prev);
-            if (next.has(id)) next.delete(id);
-            else next.add(id);
-            return next;
-        });
+        setExpandedIds((prev) =>
+            prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+        );
     }
 
     // Toggles a base card's info panel. Fetches the species data on first
@@ -872,22 +867,19 @@ export default function SearchPage() {
     // passed through to fetchSpeciesInfo so it can retry with a trimmed
     // name if the ID itself is a variant and the species endpoint 404s.
     async function toggleInfo(id: number, name: string) {
-        const isOpen = expandedInfoIds.has(id);
+        const isOpen = expandedInfoIds.includes(id);
 
-        setExpandedInfoIds((prev) => {
-            const next = new Set(prev);
-            if (isOpen) next.delete(id);
-            else next.add(id);
-            return next;
-        });
+        setExpandedInfoIds((prev) =>
+            isOpen ? prev.filter((x) => x !== id) : [...prev, id]
+        );
 
-        if (isOpen || infoCache.has(id)) return;
+        if (isOpen || id in infoCache) return;
 
         try {
             setLoadingInfoId(id);
             setInfoErrorId(null);
             const info = await fetchSpeciesInfo(id, name);
-            setInfoCache((prev) => new Map(prev).set(id, info));
+            setInfoCache((prev) => ({ ...prev, [id]: info }));
         } catch {
             setInfoErrorId(id);
         } finally {
@@ -901,8 +893,8 @@ export default function SearchPage() {
         setSelectedType("all");
         setSelectedGen(0);
         setSortOrder("id-asc");
-        setExpandedIds(new Set());
-        setExpandedInfoIds(new Set());
+        setExpandedIds([]);
+        setExpandedInfoIds([]);
     }
 
     return (
@@ -1009,10 +1001,10 @@ export default function SearchPage() {
                         <>
                             <ResultsGrid>
                                 {visibleGroups.map((group) => {
-                                    const isInfoOpen = expandedInfoIds.has(group.base.id);
-                                    const isVariantOpen = expandedIds.has(group.base.id);
+                                    const isInfoOpen = expandedInfoIds.includes(group.base.id);
+                                    const isVariantOpen = expandedIds.includes(group.base.id);
                                     const hasVariants = group.variants.length > 0;
-                                    const info = infoCache.get(group.base.id);
+                                    const info = infoCache[group.base.id];
                                     const isLoadingInfo = loadingInfoId === group.base.id;
                                     const hasInfoError = infoErrorId === group.base.id;
 

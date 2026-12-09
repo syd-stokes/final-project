@@ -7,8 +7,7 @@ detail page for any Pokemon with its artwork, stats, abilities, and Pokedex entr
 
 ## Project Type
 
-**Front-end using React**, built with [Next.js](https://nextjs.org) and bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app). Pages fetch live data from PokeAPI, with some data fetched on the server
-(server-side rendering) and some in the browser. There is no database.
+**Front-end using React**, built with [Next.js](https://nextjs.org) and bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app). All UI is built from React components; Next.js (App Router) provides routing and server-side rendering. Pages fetch live data from PokeAPI, with some data fetched on the server (server-side rendering) and some in the browser. There is no database.
 
 All components are styled with **styled-components** (CSS-in-JS). The only
 external CSS file is `app/globals.css`, used for global resets.
@@ -26,7 +25,7 @@ external CSS file is `app/globals.css`, used for global resets.
 
 - **Project setup:** Next.js project skeleton, styled-components configuration,
   and GitHub workflow (feature branches merged through pull requests).
-- **Shared design:** a consistent Pokedex look across all pages: brick red
+- **Shared design:** consistent Pokedex-like styling across all pages: brick red
   accents (`#ab3428`), light blue backgrounds, and the Press Start 2P pixel font.
 - **Shared navigation:** the nav bar was moved into its own component
   (`components/Nav.tsx`) and placed in `app/layout.tsx` so every page has it.

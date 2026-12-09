@@ -1,6 +1,7 @@
 /**
  * ============================================================================
  * File:        types/pokemon.ts
+ * Created By:  Sydney Stokes
  * Purpose:     Shared TypeScript types for Pokemon data. Describes the parts
  *              of the PokeAPI /pokemon/{name} response that the project uses,
  *              plus the props passed from app/pokemon/page.tsx to the

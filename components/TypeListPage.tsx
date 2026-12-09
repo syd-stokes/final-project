@@ -11,9 +11,9 @@
  * Dependencies: react, styled-components (CSS-in-JS, per project rules),
  *               next/font (Press Start 2P pixel font from Google Fonts)
  *
- * Styling/Design Inspiration:
  * ============================================================================
  */
+
 "use client";
 
 import styled from "styled-components";

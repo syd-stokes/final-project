@@ -1,6 +1,7 @@
 /**
  * ============================================================================
  * File:        lib/getPokemon.ts
+ * Created By:  Sydney Stokes
  * Purpose:     Shared data-fetching functions for PokeAPI. Keeps all API calls
  *              for the detail page in one place so components stay focused on
  *              displaying data.

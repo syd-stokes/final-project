@@ -130,13 +130,28 @@ function detailUrl(name: string): string {
 }
 
 /**
- * Fetches the species endpoint for a Pokemon ID and returns cleaned
- * English-only info: genus, flavor text, habitat, capture rate,
- * legendary/mythical flags, and the generation label.
+ * Fetches the species endpoint for a Pokemon ID. If the ID is a variant
+ * (≥ 10000), the direct lookup 404s because PokeAPI only has species
+ * entries for base species. In that case, strip trailing hyphen-segments
+ * from the name and retry until a base species name resolves.
+ * Handles "zygarde-10-power-construct" -> "zygarde".
  */
-async function fetchSpeciesInfo(id: number): Promise<SpeciesInfo> {
-    const res = await fetch(`${API_BASE}/pokemon-species/${id}`);
-    if (!res.ok) throw new Error("Species endpoint failed");
+async function fetchSpeciesInfo(id: number, name: string): Promise<SpeciesInfo> {
+    // Build a list of candidates to try, in order of specificity:
+    //   [id lookup, name, name-minus-1-suffix, name-minus-2-suffixes, ...]
+    const candidates: string[] = [`${id}`, name];
+    let trimmed = name;
+    while (trimmed.includes("-")) {
+        trimmed = trimmed.substring(0, trimmed.lastIndexOf("-"));
+        candidates.push(trimmed);
+    }
+
+    let res: Response | null = null;
+    for (const candidate of candidates) {
+        const attempt = await fetch(`${API_BASE}/pokemon-species/${candidate}`);
+        if (attempt.ok) { res = attempt; break; }
+    }
+    if (!res) throw new Error("Species endpoint failed");
 
     const json = (await res.json()) as SpeciesApiResponse;
 
@@ -147,7 +162,6 @@ async function fetchSpeciesInfo(id: number): Promise<SpeciesInfo> {
         json.flavor_text_entries?.find((f) => f.language.name === "en")
             ?.flavor_text ?? "";
 
-    // Flavor text from PokeAPI contains form-feeds and newlines mid-sentence.
     const cleanedFlavor = englishFlavor
         .replace(/[\n\f\r]+/g, " ")
         .replace(/\s+/g, " ")
@@ -168,27 +182,60 @@ async function fetchSpeciesInfo(id: number): Promise<SpeciesInfo> {
 
 /**
  * Groups a Pokemon list into { base, variants[] } families.
- * A variant is any entry whose ID is at or above VARIANT_ID_THRESHOLD and
- * whose name starts with "<base>-". Variants are matched against the longest
- * possible base name first, so hyphenated base names match correctly.
+ * A variant is any entry whose ID is at or above VARIANT_ID_THRESHOLD.
+ * Each variant is matched to a base species by progressively stripping
+ * trailing hyphen-segments from its name until a base name matches
+ * (e.g. "zygarde-10-power-construct" -> "zygarde-10-power" ->
+ * "zygarde-10" -> "zygarde"). If stripping fails to land on a base
+ * name, a stem-based fallback matches the variant to the base that
+ * shares its first hyphen-segment, which covers base species whose
+ * own API name contains a hyphen.
  */
 function buildGroups(pokemon: PokemonRow[]): PokemonGroup[] {
     const bases = pokemon.filter((p) => p.id < VARIANT_ID_THRESHOLD);
     const variants = pokemon.filter((p) => p.id >= VARIANT_ID_THRESHOLD);
 
-    const basesByLength = [...bases].sort((a, b) => b.name.length - a.name.length);
-
     const groups = new Map<string, PokemonGroup>();
+    const baseByName = new Map<string, PokemonRow>();
+
     for (const base of bases) {
         groups.set(base.name, { base, variants: [] });
+        baseByName.set(base.name, base);
+    }
+
+    // Precompute each base's "stem" (everything before the first hyphen).
+    // Used only as a fallback when the prefix-strip loop fails.
+    const stemToBase = new Map<string, PokemonRow>();
+    for (const base of bases) {
+        const stem = base.name.includes("-")
+            ? base.name.substring(0, base.name.indexOf("-"))
+            : base.name;
+        if (!stemToBase.has(stem)) stemToBase.set(stem, base);
     }
 
     for (const variant of variants) {
         let matched: PokemonRow | null = null;
-        for (const base of basesByLength) {
-            if (variant.name.startsWith(base.name + "-")) {
-                matched = base;
+        let candidate = variant.name;
+
+        // Primary: strip trailing hyphen-segments until a base name matches.
+        // Handles variants of any depth, including "zygarde-10" matching
+        // base "zygarde" and "zygarde-50-power-construct" matching base
+        // "zygarde" (via an intermediate "zygarde-50" that is not a base).
+        while (candidate.includes("-")) {
+            candidate = candidate.substring(0, candidate.lastIndexOf("-"));
+            if (baseByName.has(candidate)) {
+                matched = baseByName.get(candidate)!;
                 break;
+            }
+        }
+
+        // Fallback: match by shared first-hyphen-segment.
+        // Handles cases where the base's own name is hyphenated, so the
+        // strip loop never lands on it directly.
+        if (!matched) {
+            const stem = variant.name.substring(0, variant.name.indexOf("-"));
+            if (variant.name.includes("-") && stemToBase.has(stem)) {
+                matched = stemToBase.get(stem)!;
             }
         }
 
@@ -390,7 +437,7 @@ const PokemonCard = styled.li<{ $isExpanded: boolean }>`
     border: 2px solid ${({ $isExpanded }) => ($isExpanded ? BRICK_RED : "#dddddd")};
     border-radius: 8px;
     box-shadow: ${({ $isExpanded }) =>
-    $isExpanded ? `0 4px 0 ${DARK_BRICK_RED}` : "none"};
+            $isExpanded ? `0 4px 0 ${DARK_BRICK_RED}` : "none"};
     transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 
     &:hover {
@@ -821,8 +868,10 @@ export default function SearchPage() {
     }
 
     // Toggles a base card's info panel. Fetches the species data on first
-    // open and caches it for subsequent opens.
-    async function toggleInfo(id: number) {
+    // open and caches it for subsequent opens. The Pokemon's base name is
+    // passed through to fetchSpeciesInfo so it can retry with a trimmed
+    // name if the ID itself is a variant and the species endpoint 404s.
+    async function toggleInfo(id: number, name: string) {
         const isOpen = expandedInfoIds.has(id);
 
         setExpandedInfoIds((prev) => {
@@ -837,7 +886,7 @@ export default function SearchPage() {
         try {
             setLoadingInfoId(id);
             setInfoErrorId(null);
-            const info = await fetchSpeciesInfo(id);
+            const info = await fetchSpeciesInfo(id, name);
             setInfoCache((prev) => new Map(prev).set(id, info));
         } catch {
             setInfoErrorId(id);
@@ -858,7 +907,6 @@ export default function SearchPage() {
 
     return (
         <StyledPage>
-
             <StyledWrapper>
                 <StyledTopBar />
 
@@ -977,7 +1025,7 @@ export default function SearchPage() {
                                                 Clicking toggles the info panel. */}
                                             <CardButton
                                                 type="button"
-                                                onClick={() => toggleInfo(group.base.id)}
+                                                onClick={() => toggleInfo(group.base.id, group.base.name)}
                                                 aria-expanded={isInfoOpen}
                                                 aria-controls={`info-${group.base.id}`}
                                             >

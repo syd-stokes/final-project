@@ -26,6 +26,16 @@ const font = Press_Start_2P({
 
 const pixelFont = font.style.fontFamily;
 
+// using formatName developed for DetailPage to display Pokemon names
+function formatName(name: string): string {
+    if (name === "hp")
+        return "HP";
+    return name
+        .split("-")
+        .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+        .join(" ");
+}
+
 // sets background color for page and margin and padding for main below nav
 
 const StyledMain = styled.main`
@@ -33,6 +43,7 @@ const StyledMain = styled.main`
     margin: 0 auto;
     padding: 2rem;
     background-color: #d2e8ee;
+    box-sizing: border-box;
     font-family: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
 `;
 
@@ -68,7 +79,7 @@ const StyledList = styled.ul`
     padding: 0;
     margin: 0;
     display: grid;
-    grid-template-columns: repeat(5, 200px);
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); // changed from repeat(5, 200px) to allow cards to wrap instead of introducing scroll bar
     gap: 16px;
     justify-content: center;
 `
@@ -79,6 +90,7 @@ const StyledCategoryList = styled.ul`
     margin: 0;
     display: flex;
     flex-direction: row;
+    flex-wrap: wrap;
     gap: 16px;
     justify-content: center;
 `
@@ -89,6 +101,8 @@ const StyledCategoryCard = styled.div`
     border-radius: 10px;
     padding: 16px;
     min-height: 100px;
+    width: 100%;
+    box-sizing: border-box;
     max-width: 1100px;
     margin: 1rem auto;
     background-color: #f2fdff;
@@ -156,7 +170,7 @@ const StyledDescription = styled.h5`
 `;
 
 const CategoryText = styled.h5`
-    font-size: calc(1px + 1vw);
+    font-size: 15px;
     font-family: ${pixelFont};
     color: #2d728f;
     padding: 30px;
@@ -263,7 +277,7 @@ export default function HomePage() {
                                                         {pokemon.sprites?.front_default ?
                                                             (<img src={pokemon.sprites.front_default} alt={pokemon.name}/>) :
                                                             (<CategoryText>No image available</CategoryText>)}
-                                                        <p>{pokemon.name}</p>
+                                                        <p>{formatName(pokemon.name)}</p>
                                                     </StyledPokeCard>
                                                 </li>
 

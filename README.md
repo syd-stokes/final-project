@@ -1,13 +1,13 @@
 # PokeGuide
 
-A Pokedex-style web app for browsing Pokemon, built with Next.js and the public
+A Pokedex-style web app for browsing Pokemon, built with React, Next.js, and the public
 [PokeAPI](https://pokeapi.co/). Users can browse featured Pokemon by category,
 search and filter the full Pokedex, explore each of the 18 types, and open a
 detail page for any Pokemon with its artwork, stats, abilities, and Pokedex entry.
 
 ## Project Type
 
-**Front-end using React**, built with [Next.js](https://nextjs.org) and bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app). All UI is built from React components; Next.js (App Router) provides routing and server-side rendering. Pages fetch live data from PokeAPI, with some data fetched on the server (server-side rendering) and some in the browser. There is no database.
+**Front-end using React**, with [Next.js](https://nextjs.org) and bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app). All UI is built from React components. Next.js (App Router) provides routing and server-side rendering. Pages fetch live data from PokeAPI, with some data fetched on the server (server-side rendering) and some in the browser. There is no database.
 
 All components are styled with **styled-components** (CSS-in-JS). The only
 external CSS file is `app/globals.css`, used for global resets.
